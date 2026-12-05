@@ -1,0 +1,81 @@
+# Hikari Academy Website — Admin & Deployment Guide
+
+This website is a **pure static information-sharing site** designed for **low security risk**, fast loading, and easy maintenance by an administrator when you publish it on your own domain.
+
+---
+
+## 1. File Structure
+
+- `index.html` — Page layout and strict Content Security Policy (CSP).
+- `css/styles.css` — Colors (matched to `images/logo.jpg`), responsive layout, Japanese/Myanmar typography.
+- `data/content.js` — **Main admin file**: edit all Japanese (`ja`) & Myanmar (`my`) text, courses, teachers, gallery captions, and contact/Facebook links here.
+- `js/app.js` — Safe DOM rendering, language switcher, and photo lightbox.
+- `images/` — School logo (`images/logo.jpg`), hero classroom photo (`images/hero-classroom.jpg`), and gallery photos (`images/gallery/`).
+- `_headers` — Production HTTP security headers (automatically applied on Cloudflare Pages and Netlify).
+- `robots.txt` — Search engine crawling policy.
+
+---
+
+## 2. How to Preview Locally
+
+- **Quick preview:** Double-click `index.html` in File Explorer to open it directly in Chrome, Edge, or Firefox.
+- **Local web server (optional):**
+  ```powershell
+  python -m http.server 8000
+  ```
+  Then open `http://localhost:8000` in your browser.
+
+---
+
+## 3. How to Update Content (`data/content.js`)
+
+Open `data/content.js` in any text editor (VS Code, Notepad++, etc.). Every visible text item has both Japanese (`ja`) and Myanmar Unicode (`my`):
+
+```js
+title: {
+  ja: '日本語のタイトル',
+  my: 'မြန်မာဘာသာ ခေါင်းစဉ်'
+}
+```
+
+### Checklist Before Going Live
+1. **Replace Sample Contact Details** in the `contact` object inside `data/content.js`:
+   - `email` — Your real school email address
+   - `phone` & `viber` — Your real phone/Viber number
+   - `facebookUrl`, `facebookHandle`, `messengerUrl` — Your real Facebook Page & Messenger URLs (`https://...`)
+   - `address` & `mapUrl` — Your real campus address & Google Maps share link
+2. **Update Intake Badge**:
+   - In `meta.intakeBadge`, update the enrollment badge text (and remove the sample note) once real photos and contact details are in place.
+3. **Update Courses & Instructors**:
+   - In `courses`, update `level`, `title`, `duration`, `textbook`, `format`, `fee`, `summary`, and `highlights`.
+   - In `about.instructors`, update instructor `gender` (`'female'` or `'male'` for the avatar icon), names, roles, credentials, and bios.
+4. **Replace Sample Photos**:
+   - Save your real classroom photos into `images/` or `images/gallery/` (`.jpg`, `.png`, or `.webp`).
+   - Update `src` in the `gallery` array in `data/content.js` (keep paths relative under `images/`, e.g. `'images/gallery/my-class.jpg'`).
+   - To replace the logo, overwrite `images/logo.jpg` (or update the path in `index.html`).
+
+> **Important:** Always type Myanmar text in **Unicode** (never Zawgyi) so it renders clearly across all phones and computers.
+
+---
+
+## 4. Recommended Low-Risk Domain Deployment
+
+Because there is **no database, no login endpoint, and no server-side form handler**, there is no server software or database to hack or patch.
+
+1. **Register your domain** (e.g., via Cloudflare Registrar, Namecheap, etc.).
+2. **Host for free with automatic HTTPS** on **Cloudflare Pages** or **Netlify**:
+   - Upload the entire `Hikari` folder (or connect a private GitHub repository).
+   - Point your custom domain to the host and enable **Always Use HTTPS**.
+   - Both Cloudflare Pages and Netlify automatically apply the `_headers` file (`Content-Security-Policy`, `X-Frame-Options: DENY`, `HSTS`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`).
+
+---
+
+## 5. Admin Security Checklist
+
+- Enable **Two-Factor Authentication (2FA)** on your domain registrar, DNS/hosting account (Cloudflare/Netlify), GitHub, and school email/Facebook accounts.
+- **Never store private student records** (IDs, phone numbers, exam scores, private documents) inside `data/content.js` or anywhere in this public folder.
+- Always use `https://` for external links (`facebookUrl`, `messengerUrl`, `mapUrl`).
+- After editing `data/content.js`, verify there are no syntax typos before uploading:
+  ```powershell
+  node --check data/content.js
+  ```
