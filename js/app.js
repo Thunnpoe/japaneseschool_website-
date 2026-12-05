@@ -11,8 +11,10 @@
 
   var state = {
     lang: loadSavedLang(),
+    activeCourseId: null,
+    lastCourseTrigger: null,
     lightboxIndex: -1,
-    filteredGallery: [],
+    lightboxItems: [],
     lastFocusEl: null
   };
 
@@ -335,11 +337,27 @@
     }
   }
 
+  function syncBodyModalClass() {
+    var cm = document.getElementById('course-modal');
+    var lb = document.getElementById('lightbox');
+    var hasOpen = (cm && !cm.hidden) || (lb && !lb.hidden);
+    document.body.classList.toggle('modal-open', Boolean(hasOpen));
+  }
+
   function scrollToContact() {
     var contactSec = document.getElementById('contact');
     if (contactSec) {
       contactSec.scrollIntoView({ behavior: 'smooth' });
     }
+  }
+
+  function findCourseById(courseId) {
+    for (var i = 0; i < CONTENT.courses.length; i += 1) {
+      if (CONTENT.courses[i].id === courseId) {
+        return CONTENT.courses[i];
+      }
+    }
+    return null;
   }
 
   function renderCourses() {
@@ -361,40 +379,154 @@
 
       card.appendChild(el('p', 'course-summary', t(course.summary)));
 
-      var dl = el('dl', 'course-meta-list');
-      var metaRows = [
-        [t(labels.duration), t(course.duration)],
-        [t(labels.textbook), t(course.textbook)],
-        [t(labels.format), t(course.format)],
-        [t(labels.fee), t(course.fee)]
-      ];
-      metaRows.forEach(function (row) {
-        var rowDiv = el('div', 'course-meta-row');
-        rowDiv.appendChild(el('dt', '', row[0]));
-        rowDiv.appendChild(el('dd', '', row[1]));
-        dl.appendChild(rowDiv);
-      });
-      card.appendChild(dl);
-
-      var ul = el('ul', 'course-highlights');
-      var highlights = (course.highlights && course.highlights[state.lang]) || [];
-      highlights.forEach(function (point) {
-        ul.appendChild(el('li', '', point));
-      });
-      card.appendChild(ul);
+      var facts = el('div', 'course-quick-facts');
+      facts.appendChild(el('span', 'course-fact-chip', t(course.duration)));
+      facts.appendChild(el('span', 'course-fact-chip', t(course.format)));
+      facts.appendChild(el('span', 'course-fact-chip course-fact-fee', t(course.fee)));
+      card.appendChild(facts);
 
       var actions = el('div', 'course-actions');
-      var inqBtn = el('button', 'btn btn-sm btn-primary', t(labels.courseInquireBtn));
-      inqBtn.type = 'button';
-      inqBtn.addEventListener('click', function () {
-        scrollToContact();
+      var detailBtn = el('button', 'btn btn-sm btn-primary', t(labels.viewDetailsBtn));
+      detailBtn.type = 'button';
+      detailBtn.addEventListener('click', function () {
+        openCourseModal(course.id, detailBtn);
       });
 
-      actions.appendChild(inqBtn);
+      actions.appendChild(detailBtn);
       card.appendChild(actions);
 
       container.appendChild(card);
     });
+  }
+
+  function renderCourseModal() {
+    var course = findCourseById(state.activeCourseId);
+    if (!course) {
+      return;
+    }
+    var labels = CONTENT.ui.labels;
+
+    var levelEl = document.getElementById('course-modal-level');
+    var titleEl = document.getElementById('course-modal-title');
+    var descEl = document.getElementById('course-modal-desc');
+    var factsEl = document.getElementById('course-modal-facts');
+    var highlightsEl = document.getElementById('course-modal-highlights');
+    var booksEl = document.getElementById('course-modal-books');
+    var closeBtn = document.getElementById('course-modal-close');
+
+    if (levelEl) {
+      levelEl.textContent = course.level;
+    }
+    if (titleEl) {
+      titleEl.textContent = t(course.title);
+    }
+    if (descEl) {
+      descEl.textContent = t(course.description || course.summary);
+    }
+    if (closeBtn) {
+      closeBtn.setAttribute('aria-label', t(labels.courseModalClose));
+    }
+
+    if (factsEl) {
+      clearEl(factsEl);
+      var factRows = [
+        [t(labels.duration), t(course.duration)],
+        [t(labels.classType), t(course.format)],
+        [t(labels.feeLabel), t(course.fee)]
+      ];
+      factRows.forEach(function (pair) {
+        var box = el('div', 'course-fact-box');
+        box.appendChild(el('dt', '', pair[0]));
+        box.appendChild(el('dd', '', pair[1]));
+        factsEl.appendChild(box);
+      });
+    }
+
+    if (highlightsEl) {
+      clearEl(highlightsEl);
+      var highlights = (course.highlights && course.highlights[state.lang]) || [];
+      highlights.forEach(function (point) {
+        highlightsEl.appendChild(el('li', '', point));
+      });
+    }
+
+    if (booksEl) {
+      clearEl(booksEl);
+      var books = Array.isArray(course.books) ? course.books : [];
+      var lightboxBookItems = books.map(function (b) {
+        return {
+          src: b.image,
+          title: b.title,
+          caption: b.note
+        };
+      });
+
+      books.forEach(function (book, idx) {
+        var safeSrc = safeImagePath(book.image);
+        if (!safeSrc) {
+          return;
+        }
+        var fig = el('figure', 'book-card');
+        var btn = el('button', 'book-thumb-btn');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', t(book.title) + ' — ' + t(labels.zoomHint));
+
+        var img = document.createElement('img');
+        img.src = safeSrc;
+        img.alt = t(book.title);
+        img.loading = 'lazy';
+        img.width = 450;
+        img.height = 600;
+
+        btn.appendChild(img);
+        btn.appendChild(el('span', 'gallery-zoom-chip', t(labels.zoomHint)));
+        btn.addEventListener('click', function () {
+          openLightbox(lightboxBookItems, idx, btn);
+        });
+
+        var cap = el('figcaption', 'book-caption');
+        cap.appendChild(el('h5', 'book-title', t(book.title)));
+        if (book.note) {
+          cap.appendChild(el('p', 'book-note', t(book.note)));
+        }
+
+        fig.appendChild(btn);
+        fig.appendChild(cap);
+        booksEl.appendChild(fig);
+      });
+    }
+  }
+
+  function openCourseModal(courseId, triggerEl) {
+    var modal = document.getElementById('course-modal');
+    var course = findCourseById(courseId);
+    if (!modal || !course) {
+      return;
+    }
+    state.lastCourseTrigger = triggerEl || document.activeElement;
+    state.activeCourseId = course.id;
+    renderCourseModal();
+    modal.hidden = false;
+    syncBodyModalClass();
+
+    var closeBtn = document.getElementById('course-modal-close');
+    if (closeBtn) {
+      closeBtn.focus();
+    }
+  }
+
+  function closeCourseModal() {
+    var modal = document.getElementById('course-modal');
+    if (!modal || modal.hidden) {
+      return;
+    }
+    modal.hidden = true;
+    state.activeCourseId = null;
+    syncBodyModalClass();
+    if (state.lastCourseTrigger && typeof state.lastCourseTrigger.focus === 'function') {
+      state.lastCourseTrigger.focus();
+    }
+    state.lastCourseTrigger = null;
   }
 
   /* --------------------------------------------------------------------------
@@ -408,9 +540,9 @@
     }
     clearEl(grid);
 
-    state.filteredGallery = CONTENT.gallery.slice();
+    var galleryItems = CONTENT.gallery.slice();
 
-    state.filteredGallery.forEach(function (item, idx) {
+    galleryItems.forEach(function (item, idx) {
       var safeSrc = safeImagePath(item.src);
       if (!safeSrc) {
         return;
@@ -432,7 +564,7 @@
       trigger.appendChild(el('span', 'gallery-zoom-chip', t(CONTENT.ui.labels.zoomHint)));
 
       trigger.addEventListener('click', function () {
-        openLightbox(idx, trigger);
+        openLightbox(galleryItems, idx, trigger);
       });
 
       var body = el('figcaption', 'gallery-body');
@@ -446,7 +578,7 @@
   }
 
   function updateLightboxView() {
-    var item = state.filteredGallery[state.lightboxIndex];
+    var item = state.lightboxItems[state.lightboxIndex];
     if (!item) {
       return;
     }
@@ -467,15 +599,17 @@
     }
   }
 
-  function openLightbox(index, triggerEl) {
+  function openLightbox(items, index, triggerEl) {
     var lb = document.getElementById('lightbox');
-    if (!lb || index < 0 || index >= state.filteredGallery.length) {
+    if (!lb || !Array.isArray(items) || index < 0 || index >= items.length) {
       return;
     }
     state.lastFocusEl = triggerEl || document.activeElement;
+    state.lightboxItems = items;
     state.lightboxIndex = index;
     updateLightboxView();
     lb.hidden = false;
+    syncBodyModalClass();
     var closeBtn = document.getElementById('lightbox-close');
     if (closeBtn) {
       closeBtn.focus();
@@ -489,6 +623,8 @@
     }
     lb.hidden = true;
     state.lightboxIndex = -1;
+    state.lightboxItems = [];
+    syncBodyModalClass();
     if (state.lastFocusEl && typeof state.lastFocusEl.focus === 'function') {
       state.lastFocusEl.focus();
     }
@@ -496,10 +632,10 @@
   }
 
   function stepLightbox(delta) {
-    if (state.filteredGallery.length === 0) {
+    if (state.lightboxItems.length === 0) {
       return;
     }
-    var len = state.filteredGallery.length;
+    var len = state.lightboxItems.length;
     state.lightboxIndex = (state.lightboxIndex + delta + len) % len;
     updateLightboxView();
   }
@@ -672,6 +808,12 @@
     renderGallerySection();
     renderFaqs();
     renderContactCards();
+    if (state.activeCourseId) {
+      renderCourseModal();
+    }
+    if (state.lightboxIndex >= 0) {
+      updateLightboxView();
+    }
   }
 
   function initEvents() {
@@ -710,6 +852,32 @@
       }
     }
 
+    // Course Detail Modal Controls
+    var cm = document.getElementById('course-modal');
+    var cmCloseTop = document.getElementById('course-modal-close');
+    var cmCloseBottom = document.getElementById('course-modal-close-btn');
+    var cmInquire = document.getElementById('course-modal-inquire');
+
+    if (cm) {
+      cm.addEventListener('click', function (evt) {
+        if (evt.target && evt.target.getAttribute('data-course-modal-close') === 'true') {
+          closeCourseModal();
+        }
+      });
+    }
+    if (cmCloseTop) {
+      cmCloseTop.addEventListener('click', closeCourseModal);
+    }
+    if (cmCloseBottom) {
+      cmCloseBottom.addEventListener('click', closeCourseModal);
+    }
+    if (cmInquire) {
+      cmInquire.addEventListener('click', function () {
+        closeCourseModal();
+        scrollToContact();
+      });
+    }
+
     // Lightbox Controls
     var lb = document.getElementById('lightbox');
     var lbClose = document.getElementById('lightbox-close');
@@ -741,6 +909,8 @@
       if (evt.key === 'Escape') {
         if (lb && !lb.hidden) {
           closeLightbox();
+        } else if (cm && !cm.hidden) {
+          closeCourseModal();
         } else if (mobileNav && !mobileNav.hidden && menuBtn) {
           mobileNav.hidden = true;
           menuBtn.setAttribute('aria-expanded', 'false');
@@ -756,6 +926,17 @@
     });
   }
 
+  function checkInitialCourseHash() {
+    var hash = window.location.hash || '';
+    if (hash.indexOf('#course=') === 0) {
+      var targetId = hash.slice('#course='.length);
+      if (findCourseById(targetId)) {
+        openCourseModal(targetId, null);
+      }
+    }
+  }
+
   renderAll();
   initEvents();
+  checkInitialCourseHash();
 })();

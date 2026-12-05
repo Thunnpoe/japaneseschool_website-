@@ -110,7 +110,6 @@
     <section id="about" class="section section-tinted">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag" data-i18n="ui.sections.aboutTag"></span>
           <h2 class="section-title" data-i18n="ui.sections.aboutTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.aboutDesc"></p>
         </div>
@@ -130,7 +129,6 @@
     <section id="courses" class="section">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag" data-i18n="ui.sections.coursesTag"></span>
           <h2 class="section-title" data-i18n="ui.sections.coursesTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.coursesDesc"></p>
         </div>
@@ -142,7 +140,6 @@
     <section id="gallery" class="section section-tinted">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag" data-i18n="ui.sections.galleryTag"></span>
           <h2 class="section-title" data-i18n="ui.sections.galleryTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.galleryDesc"></p>
         </div>
@@ -155,7 +152,6 @@
     <section id="faq" class="section">
       <div class="container container-narrow">
         <div class="section-header">
-          <span class="section-tag" data-i18n="ui.sections.faqTag"></span>
           <h2 class="section-title" data-i18n="ui.sections.faqTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.faqDesc"></p>
         </div>
@@ -167,7 +163,6 @@
     <section id="contact" class="section section-warm">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag" data-i18n="ui.sections.contactTag"></span>
           <h2 class="section-title" data-i18n="ui.sections.contactTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.contactDesc"></p>
         </div>
@@ -212,6 +207,40 @@
       <p data-i18n="meta.copyright"></p>
     </div>
   </footer>
+
+  <!-- Course Detail Modal -->
+  <div id="course-modal" class="course-modal" role="dialog" aria-modal="true" aria-labelledby="course-modal-title" hidden>
+    <div class="course-modal-backdrop" data-course-modal-close="true"></div>
+    <div class="course-modal-dialog">
+      <div class="course-modal-header">
+        <div class="course-modal-title-wrap">
+          <span id="course-modal-level" class="course-level-badge"></span>
+          <h3 id="course-modal-title" class="course-modal-title"></h3>
+        </div>
+        <button type="button" id="course-modal-close" class="course-modal-close" aria-label="Close">×</button>
+      </div>
+
+      <div class="course-modal-body">
+        <p id="course-modal-desc" class="course-modal-desc"></p>
+        <dl id="course-modal-facts" class="course-facts-grid"></dl>
+
+        <div id="course-modal-highlights-wrap" class="course-modal-section">
+          <h4 class="course-modal-subtitle" data-i18n="ui.labels.highlightsHeading"></h4>
+          <ul id="course-modal-highlights" class="course-highlights"></ul>
+        </div>
+
+        <div id="course-modal-books-wrap" class="course-modal-section">
+          <h4 class="course-modal-subtitle" data-i18n="ui.labels.booksHeading"></h4>
+          <div id="course-modal-books" class="course-books-grid"></div>
+        </div>
+      </div>
+
+      <div class="course-modal-footer">
+        <button type="button" id="course-modal-inquire" class="btn btn-primary" data-i18n="ui.labels.courseInquireBtn"></button>
+        <button type="button" id="course-modal-close-btn" class="btn btn-outline" data-i18n="ui.labels.courseModalClose"></button>
+      </div>
+    </div>
+  </div>
 
   <!-- Lightbox Modal -->
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>

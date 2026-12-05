@@ -10,7 +10,7 @@ This website is a **pure static information-sharing site** designed for **low se
 - `css/styles.css` — Colors (matched to `images/logo.jpg`), responsive layout, Japanese/Myanmar typography.
 - `data/content.js` — **Main admin file**: edit all Japanese (`ja`) & Myanmar (`my`) text, courses, teachers, gallery captions, and contact/Facebook links here.
 - `js/app.js` — Safe DOM rendering, language switcher, and photo lightbox.
-- `images/` — School logo (`images/logo.jpg`), hero classroom photo (`images/hero-classroom.jpg`), and gallery photos (`images/gallery/`).
+- `images/` — School logo (`images/logo.jpg`), hero classroom photo (`images/hero-classroom.jpg`), textbook photos (`images/books/`), and gallery photos (`images/gallery/`).
 - `_headers` — Production HTTP security headers (automatically applied on Cloudflare Pages and Netlify).
 - `robots.txt` — Search engine crawling policy.
 
@@ -46,8 +46,9 @@ title: {
    - `address` & `mapUrl` — Your real campus address & Google Maps share link
 2. **Update Intake Badge**:
    - In `meta.intakeBadge`, update the enrollment badge text (and remove the sample note) once real photos and contact details are in place.
-3. **Update Courses & Instructors**:
-   - In `courses`, update `level`, `title`, `duration`, `textbook`, `format`, `fee`, `summary`, and `highlights`.
+3. **Update Courses, Textbook Photos & Instructors**:
+   - In `courses`, update `level`, `title`, `duration`, `format` (In-person / Online), `fee`, `summary` (shown on the short card), `description` (shown in the popup), `highlights`, and `books` (multiple textbook photos per course: `{ image: 'images/books/...', title: { ja, my }, note: { ja, my } }`).
+   - Save textbook cover photos into `images/books/`.
    - In `about.instructors`, update instructor `gender` (`'female'` or `'male'` for the avatar icon), names, roles, credentials, and bios.
 4. **Replace Sample Photos**:
    - Save your real classroom photos into `images/` or `images/gallery/` (`.jpg`, `.png`, or `.webp`).
