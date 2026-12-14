@@ -780,6 +780,70 @@ window.HIKARI_CONTENT = {
           }
         }
       ]
+    },
+    {
+      "id": "course-mxnebt1f",
+      "level": "N5 Kaiwa",
+      "title": {
+        "ja": "新しいコース",
+        "my": "သင်တန်းအသစ်"
+      },
+      "duration": {
+        "ja": "2 months",
+        "my": ""
+      },
+      "textbook": {
+        "ja": "",
+        "my": ""
+      },
+      "format": {
+        "ja": "",
+        "my": ""
+      },
+      "fee": {
+        "ja": "",
+        "my": ""
+      },
+      "summary": {
+        "ja": "",
+        "my": ""
+      },
+      "description": {
+        "ja": "",
+        "my": ""
+      },
+      "highlights": {
+        "ja": [
+          ""
+        ],
+        "my": [
+          ""
+        ]
+      },
+      "books": [
+        {
+          "image": "images/books/book-intermediate.jpg",
+          "title": {
+            "ja": "N5 kaiwa book",
+            "my": ""
+          },
+          "note": {
+            "ja": "",
+            "my": ""
+          }
+        },
+        {
+          "image": "images/books/book-intermediate.jpg",
+          "title": {
+            "ja": "basic kaiwa book",
+            "my": ""
+          },
+          "note": {
+            "ja": "",
+            "my": ""
+          }
+        }
+      ]
     }
   ],
   "gallery": [
