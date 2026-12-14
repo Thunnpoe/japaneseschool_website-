@@ -167,7 +167,7 @@
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-width', '1.65');
     svg.setAttribute('stroke-linecap', 'round');
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
@@ -275,6 +275,32 @@
     }
   }
 
+  function applyBrandImages() {
+    var logoSrc = safeImagePath(CONTENT.meta && CONTENT.meta.logoImage);
+    if (logoSrc) {
+      var headerLogo = document.querySelector('.brand-logo');
+      if (headerLogo) {
+        headerLogo.src = logoSrc;
+      }
+      var footerLogo = document.querySelector('.footer-logo-badge img');
+      if (footerLogo) {
+        footerLogo.src = logoSrc;
+      }
+      var favicon = document.querySelector('link[rel="icon"]');
+      if (favicon) {
+        favicon.href = logoSrc;
+      }
+    }
+
+    var heroSrc = safeImagePath(CONTENT.meta && CONTENT.meta.heroImage);
+    if (heroSrc) {
+      var heroPhoto = document.querySelector('.hero-photo');
+      if (heroPhoto) {
+        heroPhoto.src = heroSrc;
+      }
+    }
+  }
+
   /* --------------------------------------------------------------------------
      Dynamic Section Renderers
      -------------------------------------------------------------------------- */
@@ -372,12 +398,14 @@
     CONTENT.courses.forEach(function (course) {
       var card = el('article', 'course-card');
 
-      var top = el('div', 'course-top');
-      top.appendChild(el('h3', 'course-title', t(course.title)));
-      top.appendChild(el('span', 'course-level-badge', course.level));
-      card.appendChild(top);
+      var levelCol = el('div', 'course-level-col');
+      levelCol.appendChild(el('span', 'course-level-badge', course.level));
+      card.appendChild(levelCol);
 
-      card.appendChild(el('p', 'course-summary', t(course.summary)));
+      var mainCol = el('div', 'course-main-col');
+      mainCol.appendChild(el('h3', 'course-title', t(course.title)));
+      mainCol.appendChild(el('p', 'course-summary', t(course.summary)));
+      card.appendChild(mainCol);
 
       var facts = el('div', 'course-quick-facts');
       facts.appendChild(el('span', 'course-fact-chip', t(course.duration)));
@@ -386,7 +414,7 @@
       card.appendChild(facts);
 
       var actions = el('div', 'course-actions');
-      var detailBtn = el('button', 'btn btn-sm btn-primary', t(labels.viewDetailsBtn));
+      var detailBtn = el('button', 'btn btn-sm btn-outline', t(labels.viewDetailsBtn));
       detailBtn.type = 'button';
       detailBtn.addEventListener('click', function () {
         openCourseModal(course.id, detailBtn);
@@ -714,7 +742,7 @@
     mailCard.appendChild(el('p', 'contact-value', c.email));
 
     var mailActions = el('div', 'contact-actions');
-    var mailLink = el('a', 'btn btn-sm btn-primary', t(labels.sendEmail));
+    var mailLink = el('a', 'btn btn-sm btn-outline', t(labels.sendEmail));
     mailLink.href = safeHref('mailto:' + c.email, ['mailto:']);
 
     var mailCopyBtn = el('button', 'btn btn-sm btn-ghost', t(labels.copyBtn));
@@ -741,7 +769,7 @@
 
     var phoneActions = el('div', 'contact-actions');
     var telHref = 'tel:' + String(c.phone).replace(/[^0-9+]/g, '');
-    var phoneLink = el('a', 'btn btn-sm btn-primary', t(labels.callPhone));
+    var phoneLink = el('a', 'btn btn-sm btn-outline', t(labels.callPhone));
     phoneLink.href = safeHref(telHref, ['tel:']);
 
     var phoneCopyBtn = el('button', 'btn btn-sm btn-ghost', t(labels.copyBtn));
@@ -802,6 +830,7 @@
 
   function renderAll() {
     applyStaticTranslations();
+    applyBrandImages();
     renderStats();
     renderAbout();
     renderCourses();

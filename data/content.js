@@ -22,6 +22,8 @@
 window.HIKARI_CONTENT = {
   meta: {
     brandEn: 'Hikari Academy',
+    logoImage: 'images/logo.jpg',
+    heroImage: 'images/hero-classroom.jpg',
     siteTitle: {
       ja: 'Hikari Academy | ヒカリ日本語学院 — コース・学院案内',
       my: 'Hikari Academy | ဟီကာရီ ဂျပန်ဘာသာစကားကျောင်း — သတင်းအချက်အလက်များ'

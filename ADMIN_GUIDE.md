@@ -80,3 +80,40 @@ Because there is **no database, no login endpoint, and no server-side form handl
   ```powershell
   node --check data/content.js
   ```
+
+---
+
+## 6. Web Admin Panel (`/admin`) Setup Guide (Vercel & Netlify)
+
+You can edit all Japanese/Myanmar text and upload photos directly at `https://your-site/admin` without touching code or GitHub. Changes are saved in **one atomic GitHub commit** so Netlify only runs **1 deploy** per publish.
+
+### Step A: Create a Fine-Grained GitHub Token
+1. Go to **GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+2. Set **Repository access** to **Only select repositories** and choose `Thunnpoe/japaneseschool_website-`.
+3. Under **Repository permissions**, set **Contents** to **Read and write** (leave all other permissions off).
+4. Copy the generated token (`github_pat_...`).
+
+### Step B: Environment Variables (Same on Both Vercel and Netlify)
+Add these 5 environment variables in your hosting dashboard:
+
+| Variable | Example Value | Notes |
+| :--- | :--- | :--- |
+| `ADMIN_PASSWORD` | `YourStrongAdminPassword!` | Password used on `/admin` login screen |
+| `SESSION_SECRET` | *(32+ random characters)* | Signs the `HttpOnly` login cookie (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`) |
+| `GITHUB_TOKEN` | `github_pat_...` | Fine-grained token from Step A |
+| `GITHUB_REPO` | `Thunnpoe/japaneseschool_website-` | `owner/repo` format |
+| `GITHUB_BRANCH` | `admin-test` *(Vercel test)* or `main` *(live)* | Branch that `/admin` commits to (defaults to `main`) |
+
+### Step C: Testing Safely on Vercel First (0 Netlify Credits Used)
+If Netlify is already connected to `main`, avoid triggering Netlify builds while testing on Vercel:
+1. On GitHub, create a branch named `admin-test` from `main`.
+2. In **Vercel → Project Settings → Environment Variables**, set `GITHUB_BRANCH` to `admin-test` (and add the other 4 variables), then redeploy Vercel.
+   *(Alternatively, pause builds in Netlify under **Site configuration → Build & deploy → Stop builds** while testing.)*
+3. Open `https://your-vercel-url.vercel.app/admin`, log in, edit text/photos, and click **Publish Changes**.
+4. Verify the single commit appears on `admin-test` on GitHub and your Vercel preview updates.
+
+### Step D: Switching to Netlify
+1. In **Netlify → Site configuration → Environment variables**, add the exact same 5 variables (`GITHUB_BRANCH=main`).
+2. Re-enable Netlify builds (if paused) and trigger a deploy.
+3. Visit `https://your-site.netlify.app/admin` — `/api/*` automatically routes to Netlify Functions (`netlify/functions/*`) via `netlify.toml`.
+

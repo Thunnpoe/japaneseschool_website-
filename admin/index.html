@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Hikari Academy — Admin Panel</title>
+  <link rel="icon" type="image/jpeg" href="/images/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <!-- Login View -->
+  <main id="login-view" class="login-view">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="/images/logo.jpg" alt="Hikari Academy Logo" class="login-logo" width="64" height="64">
+        <div>
+          <h1 class="login-title">Hikari Academy Admin</h1>
+          <p class="login-subtitle">Edit bilingual text (JA / MY) and website photos</p>
+        </div>
+      </div>
+
+      <div id="setup-warning" class="alert alert-warning" hidden></div>
+
+      <form id="login-form" class="login-form">
+        <label class="field-label" for="login-password">Admin Password</label>
+        <div class="password-row">
+          <input
+            id="login-password"
+            type="password"
+            class="field-input"
+            autocomplete="current-password"
+            placeholder="Enter admin password"
+            required
+          >
+          <button type="button" id="toggle-password-btn" class="btn btn-outline btn-sm">Show</button>
+        </div>
+
+        <div id="login-error" class="alert alert-error" hidden></div>
+
+        <button type="submit" id="login-submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      <div class="login-footer">
+        <a href="/" class="text-link">← Back to public website</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Editor View -->
+  <div id="editor-view" class="editor-view" hidden>
+    <header class="admin-topbar">
+      <div class="topbar-left">
+        <img src="/images/logo.jpg" alt="" class="topbar-logo" width="36" height="36">
+        <div>
+          <strong class="topbar-title">Hikari Academy Admin</strong>
+          <span id="repo-branch-pill" class="pill pill-muted">Loading...</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="dirty-badge" class="pill pill-muted">No unsaved changes</span>
+        <span id="upload-meter" class="pill pill-muted">Uploads: 0.00 / 3.80 MB</span>
+        <input
+          id="commit-message-input"
+          type="text"
+          class="commit-input"
+          maxlength="120"
+          placeholder="Optional change note (e.g., Update N5 fee)"
+          aria-label="Commit message note"
+        >
+        <button type="button" id="reload-btn" class="btn btn-outline btn-sm">Reload / Discard</button>
+        <button type="button" id="publish-btn" class="btn btn-primary btn-sm">Publish Changes</button>
+        <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">View Site ↗</a>
+        <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Log Out</button>
+      </div>
+    </header>
+
+    <div id="publish-banner" class="publish-banner" hidden></div>
+
+    <div class="admin-shell">
+      <aside class="admin-sidebar" aria-label="Content sections">
+        <nav id="admin-nav" class="admin-nav">
+          <button type="button" class="nav-tab is-active" data-tab="brand">1. Brand &amp; Hero</button>
+          <button type="button" class="nav-tab" data-tab="about">2. About &amp; Teachers</button>
+          <button type="button" class="nav-tab" data-tab="courses">3. Courses &amp; Books</button>
+          <button type="button" class="nav-tab" data-tab="gallery">4. Photo Gallery</button>
+          <button type="button" class="nav-tab" data-tab="faqs">5. FAQ</button>
+          <button type="button" class="nav-tab" data-tab="contact">6. Contact &amp; Social</button>
+          <button type="button" class="nav-tab" data-tab="labels">7. Nav &amp; UI Labels</button>
+          <button type="button" class="nav-tab" data-tab="images">8. Images Library</button>
+        </nav>
+      </aside>
+
+      <main id="tab-panel" class="admin-main" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Image Picker Modal -->
+  <div id="image-picker-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="picker-title" hidden>
+    <div class="modal-backdrop" data-picker-close="true"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="picker-title" class="modal-title">Choose Existing Image</h2>
+        <button type="button" id="picker-close-btn" class="btn btn-ghost btn-sm" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <input id="picker-search" type="search" class="field-input" placeholder="Filter by filename (e.g. gallery, book, logo)...">
+        <div id="picker-grid" class="picker-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="admin-toast" class="admin-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

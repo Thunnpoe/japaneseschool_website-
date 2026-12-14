@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <meta name="description" content="Hikari Academy — Japanese Language School information, courses, photo gallery, and contact details in Japanese and Myanmar.">
-  <meta name="theme-color" content="#1B8F4B">
+  <meta name="theme-color" content="#FFFFFF">
   <title>Hikari Academy | ヒカリ日本語学院</title>
 
   <link rel="icon" type="image/jpeg" href="images/logo.jpg">
@@ -16,8 +16,6 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content" data-i18n="ui.skipToContent">メインコンテンツへ移動</a>
-
-  <div class="top-brand-bar" aria-hidden="true"></div>
 
   <header class="site-header">
     <div class="container header-inner">
@@ -65,44 +63,31 @@
   <main id="main-content">
     <!-- 1. Hero Section -->
     <section id="home" class="hero-section">
-      <div class="hero-arc-decor" aria-hidden="true">
-        <svg viewBox="0 0 600 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="hikariArcGrad" x1="0" y1="200" x2="600" y2="20" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#1B8F4B"/>
-              <stop offset="58%" stop-color="#6BBF47"/>
-              <stop offset="100%" stop-color="#E8DF58"/>
-            </linearGradient>
-          </defs>
-          <path d="M10 210 C120 40, 320 5, 510 55 C350 45, 165 85, 10 210 Z" fill="url(#hikariArcGrad)" opacity="0.18"/>
-          <path d="M90 175 C200 65, 380 42, 565 95 C415 80, 235 105, 90 175 Z" fill="url(#hikariArcGrad)" opacity="0.14"/>
-          <path d="M180 155 C290 95, 445 88, 595 140 C465 118, 315 126, 180 155 Z" fill="url(#hikariArcGrad)" opacity="0.11"/>
-        </svg>
-      </div>
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-content">
+            <p class="intake-badge">
+              <span class="intake-dot" aria-hidden="true"></span>
+              <span data-i18n="meta.intakeBadge"></span>
+            </p>
+            <h1 class="hero-title" data-i18n="meta.heroTitle"></h1>
+            <p class="hero-subtitle" data-i18n="meta.heroSubtitle"></p>
 
-      <div class="container hero-grid">
-        <div class="hero-content">
-          <span class="intake-badge">
-            <span class="intake-dot" aria-hidden="true"></span>
-            <span data-i18n="meta.intakeBadge"></span>
-          </span>
-          <h1 class="hero-title" data-i18n="meta.heroTitle"></h1>
-          <p class="hero-subtitle" data-i18n="meta.heroSubtitle"></p>
-
-          <div class="hero-cta-group">
-            <a href="#courses" class="btn btn-primary" data-i18n="ui.heroPrimaryCta"></a>
-            <a href="#contact" class="btn btn-outline" data-i18n="ui.heroSecondaryCta"></a>
+            <div class="hero-cta-group">
+              <a href="#courses" class="btn btn-primary" data-i18n="ui.heroPrimaryCta"></a>
+              <a href="#contact" class="btn btn-outline" data-i18n="ui.heroSecondaryCta"></a>
+            </div>
           </div>
 
-          <div id="hero-stats" class="hero-stats" aria-label="School highlights"></div>
+          <div class="hero-media">
+            <figure class="hero-photo-frame">
+              <img src="images/hero-classroom.jpg" alt="Hikari Academy Classroom" class="hero-photo" width="800" height="600">
+              <figcaption class="hero-photo-caption" data-i18n="ui.heroPhotoCaption"></figcaption>
+            </figure>
+          </div>
         </div>
 
-        <div class="hero-media">
-          <figure class="hero-photo-frame">
-            <img src="images/hero-classroom.jpg" alt="Hikari Academy Classroom" class="hero-photo" width="800" height="600">
-            <figcaption class="hero-photo-caption" data-i18n="ui.heroPhotoCaption"></figcaption>
-          </figure>
-        </div>
+        <div id="hero-stats" class="hero-stats" aria-label="School highlights"></div>
       </div>
     </section>
 
@@ -150,7 +135,7 @@
 
     <!-- 7. FAQ Section -->
     <section id="faq" class="section">
-      <div class="container container-narrow">
+      <div class="container faq-layout">
         <div class="section-header">
           <h2 class="section-title" data-i18n="ui.sections.faqTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.faqDesc"></p>
@@ -160,7 +145,7 @@
     </section>
 
     <!-- 8. Contact & Social Section -->
-    <section id="contact" class="section section-warm">
+    <section id="contact" class="section section-tinted">
       <div class="container">
         <div class="section-header">
           <h2 class="section-title" data-i18n="ui.sections.contactTitle"></h2>
