@@ -10,6 +10,7 @@
     missingEnv: [],
     repo: '',
     branch: '',
+    contentSha: '',
     originalSnapshot: '',
     draft: null,
     repoImages: [],
@@ -161,22 +162,71 @@
      -------------------------------------------------------------------------- */
 
   async function apiFetch(url, options) {
-    var res = await fetch(url, {
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json',
-        ...((options && options.headers) || {}),
-      },
-      method: (options && options.method) || 'GET',
-      body: options && options.body ? JSON.stringify(options.body) : undefined,
-    });
-    var data = null;
+    var timeoutMs = (options && options.timeoutMs) || 25000;
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = controller
+      ? window.setTimeout(function () {
+          controller.abort();
+        }, timeoutMs)
+      : null;
+
     try {
-      data = await res.json();
-    } catch (_err) {
-      data = null;
+      var res = await fetch(url, {
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          ...((options && options.headers) || {}),
+        },
+        method: (options && options.method) || 'GET',
+        body: options && options.body ? JSON.stringify(options.body) : undefined,
+        signal: controller ? controller.signal : undefined,
+      });
+
+      var rawText = '';
+      try {
+        rawText = await res.text();
+      } catch (_readErr) {
+        rawText = '';
+      }
+
+      var data = null;
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch (_parseErr) {
+          data = null;
+        }
+      }
+
+      if (!data || typeof data !== 'object') {
+        data = res.ok
+          ? {}
+          : {
+              error: rawText
+                ? rawText.slice(0, 200)
+                : 'Server returned HTTP ' + res.status + '.',
+            };
+      } else if (!res.ok && !data.error) {
+        data.error = 'Server returned HTTP ' + res.status + '.';
+      }
+
+      return { ok: res.ok, status: res.status, data: data };
+    } catch (err) {
+      var isTimeout = err && err.name === 'AbortError';
+      return {
+        ok: false,
+        status: isTimeout ? 408 : 0,
+        data: {
+          error: isTimeout
+            ? 'Request timed out after ' + Math.round(timeoutMs / 1000) + 's. Please check your connection or Vercel function logs and try again.'
+            : (err && err.message) || 'Network error while contacting server.',
+        },
+      };
+    } finally {
+      if (timer) {
+        window.clearTimeout(timer);
+      }
     }
-    return { ok: res.ok, status: res.status, data: data || {} };
   }
 
   /* --------------------------------------------------------------------------
@@ -1388,29 +1438,33 @@
   async function loadContentFromServer() {
     state.busy = true;
     updateStatusBar();
-    var res = await apiFetch('/api/admin-content', { method: 'GET' });
-    state.busy = false;
+    try {
+      var res = await apiFetch('/api/admin-content', { method: 'GET' });
+      if (res.status === 401) {
+        showView(false);
+        return;
+      }
+      if (!res.ok) {
+        var msg = res.data.error || 'Failed to load site content.';
+        showPublishBanner('error', msg);
+        showToast(msg);
+        return;
+      }
 
-    if (res.status === 401) {
-      showView(false);
-      return;
-    }
-    if (!res.ok) {
-      showPublishBanner('error', res.data.error || 'Failed to load site content.');
+      state.draft = res.data.content;
+      state.contentSha = res.data.sha || '';
+      state.originalSnapshot = JSON.stringify(res.data.content);
+      state.repoImages = Array.isArray(res.data.images) ? res.data.images : [];
+      state.repo = res.data.repo || state.repo;
+      state.branch = res.data.branch || state.branch;
+      state.pendingUploads.clear();
+      state.pendingDeletes.clear();
+
+      renderActiveTab();
+    } finally {
+      state.busy = false;
       updateStatusBar();
-      return;
     }
-
-    state.draft = res.data.content;
-    state.originalSnapshot = JSON.stringify(res.data.content);
-    state.repoImages = Array.isArray(res.data.images) ? res.data.images : [];
-    state.repo = res.data.repo || state.repo;
-    state.branch = res.data.branch || state.branch;
-    state.pendingUploads.clear();
-    state.pendingDeletes.clear();
-
-    updateStatusBar();
-    renderActiveTab();
   }
 
   async function checkSessionOnLoad() {
@@ -1469,46 +1523,68 @@
     if (publishBtn) publishBtn.textContent = 'Publishing...';
     updateStatusBar();
 
-    var res = await apiFetch('/api/admin-publish', {
-      method: 'POST',
-      body: {
-        content: state.draft,
-        uploads: uploads,
-        deletes: safeDeletes,
-        commitMessage: commitMessage,
-      },
-    });
+    try {
+      var res = await apiFetch('/api/admin-publish', {
+        method: 'POST',
+        timeoutMs: 25000,
+        body: {
+          content: state.draft,
+          contentSha: state.contentSha,
+          uploads: uploads,
+          deletes: safeDeletes,
+          commitMessage: commitMessage,
+        },
+      });
 
-    state.busy = false;
-    if (publishBtn) publishBtn.textContent = 'Publish Changes';
+      if (res.status === 401) {
+        showView(false);
+        showToast('Session expired. Please sign in again.');
+        return;
+      }
 
-    if (res.status === 401) {
-      showView(false);
-      showToast('Session expired. Please sign in again.');
-      return;
-    }
+      if (!res.ok) {
+        var errMsg = res.data.error || 'Publish failed.';
+        showPublishBanner('error', errMsg);
+        showToast(errMsg);
+        return;
+      }
 
-    if (!res.ok) {
-      showPublishBanner('error', res.data.error || 'Publish failed.');
-      updateStatusBar();
-      return;
-    }
+      // Update local state immediately without waiting for an extra GitHub round-trip
+      state.originalSnapshot = JSON.stringify(state.draft);
+      if (res.data.contentSha) {
+        state.contentSha = res.data.contentSha;
+      }
+      var deleteSet = new Set(safeDeletes);
+      var imgSet = new Set(
+        state.repoImages.filter(function (p) {
+          return !deleteSet.has(p);
+        })
+      );
+      uploads.forEach(function (u) {
+        imgSet.add(u.path);
+      });
+      state.repoImages = Array.from(imgSet).sort();
+      state.pendingUploads.clear();
+      state.pendingDeletes.clear();
 
-    if (commitInput) commitInput.value = '';
-    showPublishBanner(
-      'success',
-      'Published commit to ' +
+      if (commitInput) commitInput.value = '';
+      renderActiveTab();
+
+      var okMsg =
+        'Published commit to ' +
         (res.data.branch || state.branch) +
         ' (' +
         res.data.uploadedCount +
         ' image(s) uploaded, ' +
         res.data.deletedCount +
-        ' deleted). Live website updates in ~15–30 seconds.',
-      res.data.commitUrl,
-      'View GitHub Commit ↗'
-    );
-
-    await loadContentFromServer();
+        ' deleted). Live website updates in ~15–30 seconds.';
+      showPublishBanner('success', okMsg, res.data.commitUrl, 'View GitHub Commit ↗');
+      showToast('Published changes successfully!');
+    } finally {
+      state.busy = false;
+      if (publishBtn) publishBtn.textContent = 'Publish Changes';
+      updateStatusBar();
+    }
   }
 
   function initEvents() {
@@ -1534,27 +1610,29 @@
           submitBtn.textContent = 'Signing in...';
         }
 
-        var res = await apiFetch('/api/admin-auth', {
-          method: 'POST',
-          body: { password: pwInput ? pwInput.value : '' },
-        });
+        try {
+          var res = await apiFetch('/api/admin-auth', {
+            method: 'POST',
+            body: { password: pwInput ? pwInput.value : '' },
+          });
 
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Sign In';
-        }
-
-        if (!res.ok) {
-          if (errBox) {
-            errBox.textContent = res.data.error || 'Sign in failed.';
-            errBox.hidden = false;
+          if (!res.ok) {
+            if (errBox) {
+              errBox.textContent = res.data.error || 'Sign in failed.';
+              errBox.hidden = false;
+            }
+            return;
           }
-          return;
-        }
 
-        if (pwInput) pwInput.value = '';
-        showView(true);
-        await loadContentFromServer();
+          if (pwInput) pwInput.value = '';
+          showView(true);
+          await loadContentFromServer();
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign In';
+          }
+        }
       });
     }
 

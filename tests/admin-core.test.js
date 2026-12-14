@@ -266,16 +266,59 @@ test('handleContent & handlePublish enforce auth and execute 7-step atomic GitHu
   assert.deepEqual(loaded.body.images, ['images/gallery/lesson.jpg', 'images/logo.jpg']);
   assert.equal(loaded.body.branch, 'admin-test');
 
-  // Mock fetch for 7-step atomic commit in handlePublish
+  // Fast path: text-only publish uses a single Contents API PUT call when contentSha is passed
+  const textPublishCalls = [];
+  const existingSha = 'a'.repeat(40);
+  const newContentSha = 'b'.repeat(40);
+  const mockTextPublishFetch = async (url, init) => {
+    textPublishCalls.push({ url, method: init.method, body: init.body ? JSON.parse(init.body) : null });
+    if (url.endsWith('/contents/data/content.js') && init.method === 'PUT') {
+      return {
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            content: { sha: newContentSha },
+            commit: { sha: 'commit-text-1', html_url: 'https://github.com/Thunnpoe/japaneseschool_website-/commit/commit-text-1' },
+          }),
+      };
+    }
+    throw new Error('Unexpected text publish URL: ' + url);
+  };
+
+  const textPublishRes = await core.handlePublish(
+    {
+      method: 'POST',
+      headers: { host: 'example.com', origin: 'https://example.com', cookie: cookieHeader },
+      body: {
+        content: makeMinimalValidContent(),
+        contentSha: existingSha,
+        uploads: [],
+        deletes: [],
+        commitMessage: 'Fast text update',
+      },
+    },
+    { env: BASE_ENV, now: () => now, fetchImpl: mockTextPublishFetch }
+  );
+  assert.equal(textPublishRes.status, 200);
+  assert.equal(textPublishRes.body.ok, true);
+  assert.equal(textPublishRes.body.commitSha, 'commit-text-1');
+  assert.equal(textPublishRes.body.contentSha, newContentSha);
+  assert.equal(textPublishCalls.length, 1);
+  assert.equal(textPublishCalls[0].body.sha, existingSha);
+  assert.equal(textPublishCalls[0].body.branch, 'admin-test');
+
+  // Optimized atomic commit in handlePublish when uploads/deletes exist
   const publishCalls = [];
   let blobCounter = 0;
   const mockPublishFetch = async (url, init) => {
     publishCalls.push({ url, method: init.method, body: init.body ? JSON.parse(init.body) : null });
-    if (url.endsWith('/git/ref/heads/admin-test')) {
-      return { ok: true, status: 200, text: async () => JSON.stringify({ object: { sha: 'commit-0' } }) };
-    }
-    if (url.endsWith('/git/commits/commit-0')) {
-      return { ok: true, status: 200, text: async () => JSON.stringify({ tree: { sha: 'tree-0' } }) };
+    if (url.endsWith('/commits/admin-test') && init.method === 'GET') {
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ sha: 'commit-0', commit: { tree: { sha: 'tree-0' } } }),
+      };
     }
     if (url.endsWith('/git/blobs')) {
       blobCounter += 1;
@@ -310,18 +353,18 @@ test('handleContent & handlePublish enforce auth and execute 7-step atomic GitHu
   assert.equal(publishRes.status, 200);
   assert.equal(publishRes.body.ok, true);
   assert.equal(publishRes.body.commitSha, 'commit-new');
+  assert.match(publishRes.body.contentSha, /^[a-f0-9]{40}$/);
   assert.equal(publishRes.body.uploadedCount, 1);
   assert.equal(publishRes.body.deletedCount, 1);
 
   const treeReq = publishCalls.find((c) => c.url.endsWith('/git/trees'));
   assert.ok(treeReq);
   assert.equal(treeReq.body.base_tree, 'tree-0');
-  assert.deepEqual(
-    treeReq.body.tree.map((e) => [e.path, e.sha]),
-    [
-      ['images/gallery/added.jpg', 'blob-1'],
-      ['data/content.js', 'blob-2'],
-      ['images/gallery/old-unused.jpg', null],
-    ]
-  );
+  assert.equal(treeReq.body.tree.length, 3);
+  assert.equal(treeReq.body.tree[0].path, 'images/gallery/added.jpg');
+  assert.equal(treeReq.body.tree[0].sha, 'blob-1');
+  assert.equal(treeReq.body.tree[1].path, 'data/content.js');
+  assert.ok(typeof treeReq.body.tree[1].content === 'string' && treeReq.body.tree[1].content.includes('window.HIKARI_CONTENT'));
+  assert.equal(treeReq.body.tree[2].path, 'images/gallery/old-unused.jpg');
+  assert.equal(treeReq.body.tree[2].sha, null);
 });

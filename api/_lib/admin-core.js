@@ -473,7 +473,15 @@ function validatePublishPayload(body) {
     commitMessage = 'Update site content via Hikari Admin';
   }
 
-  return { content, uploads, deletes, commitMessage };
+  const rawContentSha = typeof body.contentSha === 'string' ? body.contentSha.trim() : '';
+  const contentSha = /^[a-f0-9]{40}$/i.test(rawContentSha) ? rawContentSha : '';
+
+  return { content, uploads, deletes, commitMessage, contentSha };
+}
+
+function gitBlobSha(contentStr) {
+  const buf = Buffer.from(String(contentStr), 'utf8');
+  return crypto.createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex');
 }
 
 async function githubRequest(config, apiPath, options = {}, fetchImpl = global.fetch) {
@@ -481,6 +489,12 @@ async function githubRequest(config, apiPath, options = {}, fetchImpl = global.f
     throw new Error('fetch is not available in this runtime');
   }
   const url = `https://api.github.com${apiPath}`;
+  const signal =
+    options.signal ||
+    (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(15000)
+      : undefined);
+
   const res = await fetchImpl(url, {
     method: options.method || 'GET',
     headers: {
@@ -491,6 +505,7 @@ async function githubRequest(config, apiPath, options = {}, fetchImpl = global.f
       ...(options.body ? { 'Content-Type': 'application/json; charset=utf-8' } : {}),
     },
     body: options.body ? JSON.stringify(options.body) : undefined,
+    ...(signal ? { signal } : {}),
   });
 
   const text = await res.text();
@@ -554,18 +569,99 @@ async function publishAtomicCommit(config, payload, fetchImpl = global.fetch) {
   const validated = validatePublishPayload(payload);
   const serializedContent = serializeContentJs(validated.content);
   const encodedBranch = encodeURIComponent(config.branch);
+  const computedContentSha = gitBlobSha(serializedContent);
 
-  // 1. Get latest commit SHA on target branch
-  let refData;
+  // Fast path: text-only edit uses a single GitHub Contents API PUT call
+  if (validated.uploads.length === 0 && validated.deletes.length === 0) {
+    const contentPath = `/repos/${config.owner}/${config.repo}/contents/data/content.js`;
+    const contentBase64 = Buffer.from(serializedContent, 'utf8').toString('base64');
+
+    async function fetchLatestFileSha() {
+      try {
+        const fileRes = await githubRequest(
+          config,
+          `${contentPath}?ref=${encodedBranch}`,
+          {},
+          fetchImpl
+        );
+        return fileRes.sha || '';
+      } catch (err) {
+        if (err.status === 404) {
+          const notFoundErr = new Error(
+            `GitHub branch "${config.branch}" or data/content.js was not found in ${config.repoFull}. Create the branch on GitHub first or update GITHUB_BRANCH.`
+          );
+          notFoundErr.status = 400;
+          throw notFoundErr;
+        }
+        throw err;
+      }
+    }
+
+    async function putContentFile(sha) {
+      return githubRequest(
+        config,
+        contentPath,
+        {
+          method: 'PUT',
+          body: {
+            message: validated.commitMessage,
+            content: contentBase64,
+            branch: config.branch,
+            ...(sha ? { sha } : {}),
+          },
+        },
+        fetchImpl
+      );
+    }
+
+    let targetSha = validated.contentSha || (await fetchLatestFileSha());
+    let putRes;
+    try {
+      putRes = await putContentFile(targetSha);
+    } catch (err) {
+      if (err.status === 409 || err.status === 422) {
+        targetSha = await fetchLatestFileSha();
+        putRes = await putContentFile(targetSha);
+      } else if (err.status === 404) {
+        const notFoundErr = new Error(
+          `GitHub branch "${config.branch}" was not found in ${config.repoFull}. Create the branch on GitHub first or update GITHUB_BRANCH.`
+        );
+        notFoundErr.status = 400;
+        throw notFoundErr;
+      } else {
+        throw err;
+      }
+    }
+
+    const commitSha = (putRes.commit && putRes.commit.sha) || '';
+    const commitUrl =
+      (putRes.commit && putRes.commit.html_url) ||
+      `https://github.com/${config.repoFull}/commit/${commitSha}`;
+    const newContentSha = (putRes.content && putRes.content.sha) || computedContentSha;
+
+    return {
+      ok: true,
+      commitSha,
+      commitUrl,
+      contentSha: newContentSha,
+      branch: config.branch,
+      uploadedCount: 0,
+      deletedCount: 0,
+    };
+  }
+
+  // Optimized atomic path when uploading or deleting images:
+  // 1. Get latest commit SHA and base tree SHA in 1 call
+  let commitData;
   try {
-    refData = await githubRequest(
+    commitData = await githubRequest(
       config,
-      `/repos/${config.owner}/${config.repo}/git/ref/heads/${encodedBranch}`,
+      `/repos/${config.owner}/${config.repo}/commits/${encodedBranch}`,
       {},
       fetchImpl
     );
   } catch (err) {
-    if (err.status === 404) {
+    if (err.status === 404 || err.status === 422) {
       const notFoundErr = new Error(
         `GitHub branch "${config.branch}" was not found in ${config.repoFull}. Create the branch on GitHub first or update GITHUB_BRANCH.`
       );
@@ -575,71 +671,51 @@ async function publishAtomicCommit(config, payload, fetchImpl = global.fetch) {
     throw err;
   }
 
-  const latestCommitSha = refData.object && refData.object.sha;
-  if (!latestCommitSha) {
-    throw new Error('Unable to resolve latest commit SHA from GitHub.');
+  const latestCommitSha = commitData.sha;
+  const baseTreeSha = commitData.commit && commitData.commit.tree && commitData.commit.tree.sha;
+  if (!latestCommitSha || !baseTreeSha) {
+    throw new Error('Unable to resolve latest commit or base tree SHA from GitHub.');
   }
 
-  // 2. Get base tree SHA from latest commit
-  const commitData = await githubRequest(
-    config,
-    `/repos/${config.owner}/${config.repo}/git/commits/${latestCommitSha}`,
-    {},
-    fetchImpl
+  // 2. Create blobs for uploaded images in parallel
+  const uploadEntries = await Promise.all(
+    validated.uploads.map(async (upload) => {
+      const blob = await githubRequest(
+        config,
+        `/repos/${config.owner}/${config.repo}/git/blobs`,
+        {
+          method: 'POST',
+          body: { content: upload.base64, encoding: 'base64' },
+        },
+        fetchImpl
+      );
+      return {
+        path: upload.path,
+        mode: '100644',
+        type: 'blob',
+        sha: blob.sha,
+      };
+    })
   );
-  const baseTreeSha = commitData.tree && commitData.tree.sha;
-  if (!baseTreeSha) {
-    throw new Error('Unable to resolve base tree SHA from GitHub.');
-  }
 
-  // 3. Create blobs for uploaded images and data/content.js
-  const treeEntries = [];
-
-  for (const upload of validated.uploads) {
-    const blob = await githubRequest(
-      config,
-      `/repos/${config.owner}/${config.repo}/git/blobs`,
-      {
-        method: 'POST',
-        body: { content: upload.base64, encoding: 'base64' },
-      },
-      fetchImpl
-    );
-    treeEntries.push({
-      path: upload.path,
+  // 3. Include data/content.js inline and mark deleted unused images with sha: null
+  const treeEntries = [
+    ...uploadEntries,
+    {
+      path: 'data/content.js',
       mode: '100644',
       type: 'blob',
-      sha: blob.sha,
-    });
-  }
-
-  const contentBlob = await githubRequest(
-    config,
-    `/repos/${config.owner}/${config.repo}/git/blobs`,
-    {
-      method: 'POST',
-      body: { content: serializedContent, encoding: 'utf-8' },
+      content: serializedContent,
     },
-    fetchImpl
-  );
-  treeEntries.push({
-    path: 'data/content.js',
-    mode: '100644',
-    type: 'blob',
-    sha: contentBlob.sha,
-  });
-
-  // 4. Mark deleted unused images with sha: null
-  for (const deletePath of validated.deletes) {
-    treeEntries.push({
+    ...validated.deletes.map((deletePath) => ({
       path: deletePath,
       mode: '100644',
       type: 'blob',
       sha: null,
-    });
-  }
+    })),
+  ];
 
-  // 5. Create new tree
+  // 4. Create new tree
   const newTree = await githubRequest(
     config,
     `/repos/${config.owner}/${config.repo}/git/trees`,
@@ -653,7 +729,7 @@ async function publishAtomicCommit(config, payload, fetchImpl = global.fetch) {
     fetchImpl
   );
 
-  // 6. Create commit
+  // 5. Create commit
   const newCommit = await githubRequest(
     config,
     `/repos/${config.owner}/${config.repo}/git/commits`,
@@ -668,7 +744,7 @@ async function publishAtomicCommit(config, payload, fetchImpl = global.fetch) {
     fetchImpl
   );
 
-  // 7. Fast-forward branch ref
+  // 6. Fast-forward branch ref
   await githubRequest(
     config,
     `/repos/${config.owner}/${config.repo}/git/refs/heads/${encodedBranch}`,
@@ -686,6 +762,7 @@ async function publishAtomicCommit(config, payload, fetchImpl = global.fetch) {
     ok: true,
     commitSha: newCommit.sha,
     commitUrl: `https://github.com/${config.repoFull}/commit/${newCommit.sha}`,
+    contentSha: computedContentSha,
     branch: config.branch,
     uploadedCount: validated.uploads.length,
     deletedCount: validated.deletes.length,
@@ -870,7 +947,7 @@ async function readNodeRequestBody(req) {
     }
     return req.body;
   }
-  if (typeof req.on !== 'function') {
+  if (typeof req.on !== 'function' || req.readableEnded) {
     return {};
   }
   const chunks = [];
