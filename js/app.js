@@ -8,6 +8,9 @@
 
   var STORAGE_KEY = 'hikari_lang';
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var FOUNDED_YEAR = 2012;
+  var FOUNDED_MONTH = 11; // December (0-indexed)
+  var MYANMAR_DIGITS = ['၀', '၁', '၂', '၃', '၄', '၅', '၆', '၇', '၈', '၉'];
 
   var state = {
     lang: loadSavedLang(),
@@ -15,7 +18,12 @@
     lastCourseTrigger: null,
     lightboxIndex: -1,
     lightboxItems: [],
-    lastFocusEl: null
+    lastFocusEl: null,
+    aboutExpanded: false,
+    servicesExpanded: false,
+    whyExpanded: false,
+    galleryExpanded: false,
+    faqExpanded: false
   };
 
   var toastTimer = null;
@@ -67,19 +75,41 @@
     return /^images\/[a-zA-Z0-9._\/-]+$/.test(path) ? path : '';
   }
 
+  function toMyanmarDigits(value) {
+    return String(value).replace(/[0-9]/g, function (d) {
+      return MYANMAR_DIGITS[Number(d)];
+    });
+  }
+
+  function interpolateTokens(str) {
+    if (typeof str !== 'string' || str.indexOf('{') === -1) {
+      return str;
+    }
+    var now = new Date();
+    var year = Math.max(2026, now.getFullYear());
+    var years = Math.max(
+      14,
+      now.getFullYear() - FOUNDED_YEAR - (now.getMonth() < FOUNDED_MONTH ? 1 : 0)
+    );
+    var yearsStr = state.lang === 'my' ? toMyanmarDigits(years) : String(years);
+    return str
+      .replace(/\{year\}/g, String(year))
+      .replace(/\{years\}/g, yearsStr);
+  }
+
   function t(val) {
     if (val === null || val === undefined) {
       return '';
     }
     if (typeof val === 'string') {
-      return val;
+      return interpolateTokens(val);
     }
     if (typeof val === 'object') {
       if (typeof val[state.lang] === 'string') {
-        return val[state.lang];
+        return interpolateTokens(val[state.lang]);
       }
       if (typeof val.ja === 'string') {
-        return val.ja;
+        return interpolateTokens(val.ja);
       }
     }
     return '';
@@ -273,6 +303,11 @@
     if (lbClose) {
       lbClose.setAttribute('aria-label', t(CONTENT.ui.labels.lightboxClose));
     }
+
+    var heroTrigger = document.getElementById('hero-photo-trigger');
+    if (heroTrigger) {
+      heroTrigger.setAttribute('aria-label', t(CONTENT.meta.brandLocal) + ' — ' + t(CONTENT.ui.labels.zoomHint));
+    }
   }
 
   function applyBrandImages() {
@@ -305,6 +340,21 @@
      Dynamic Section Renderers
      -------------------------------------------------------------------------- */
 
+  function updateToggleControl(wrapEl, btnEl, totalCount, previewLimit, isExpanded, showAllLabel) {
+    if (!wrapEl || !btnEl) {
+      return;
+    }
+    if (totalCount <= previewLimit) {
+      wrapEl.hidden = true;
+      return;
+    }
+    wrapEl.hidden = false;
+    btnEl.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+    btnEl.textContent = isExpanded
+      ? t(CONTENT.ui.labels.showLess)
+      : t(showAllLabel) + ' (' + totalCount + ')';
+  }
+
   function renderStats() {
     var container = document.getElementById('hero-stats');
     if (!container) {
@@ -320,41 +370,72 @@
   }
 
   function renderAbout() {
+    var labels = CONTENT.ui.labels;
     var missionEl = document.getElementById('about-mission');
     if (missionEl) {
       missionEl.textContent = t(CONTENT.about.mission);
     }
 
+    var storyMoreText = t(CONTENT.about.storyMore).trim();
+    var storyMoreEl = document.getElementById('about-story-more');
+    var readMoreBtn = document.getElementById('about-read-more-btn');
+    if (storyMoreEl) {
+      storyMoreEl.textContent = storyMoreText;
+      storyMoreEl.hidden = !(state.aboutExpanded && storyMoreText);
+    }
+    if (readMoreBtn) {
+      if (!storyMoreText) {
+        readMoreBtn.hidden = true;
+      } else {
+        readMoreBtn.hidden = false;
+        readMoreBtn.setAttribute('aria-expanded', state.aboutExpanded ? 'true' : 'false');
+        readMoreBtn.textContent = state.aboutExpanded ? t(labels.showLess) : t(labels.readMore);
+      }
+    }
+
     var mvGrid = document.getElementById('mission-vision-grid');
     if (mvGrid) {
       clearEl(mvGrid);
-      var labels = CONTENT.ui.labels;
       if (CONTENT.about.missionStatement) {
         var mCard = el('div', 'mv-card');
+        var mIcon = el('div', 'mv-card-icon');
+        mIcon.appendChild(createIconSvg('compass'));
+        mCard.appendChild(mIcon);
         mCard.appendChild(el('h3', 'mv-label', t(labels.missionLabel)));
         mCard.appendChild(el('p', 'mv-body', t(CONTENT.about.missionStatement)));
         mvGrid.appendChild(mCard);
       }
       if (CONTENT.about.vision) {
         var vCard = el('div', 'mv-card');
+        var vIcon = el('div', 'mv-card-icon');
+        vIcon.appendChild(createIconSvg('book'));
+        vCard.appendChild(vIcon);
         vCard.appendChild(el('h3', 'mv-label', t(labels.visionLabel)));
         vCard.appendChild(el('p', 'mv-body', t(CONTENT.about.vision)));
         mvGrid.appendChild(vCard);
       }
-    }
+      if (Array.isArray(CONTENT.about.strengths) && CONTENT.about.strengths.length > 0) {
+        var valCard = el('div', 'mv-card mv-card-values');
+        var valIcon = el('div', 'mv-card-icon');
+        valIcon.appendChild(createIconSvg('users'));
+        valCard.appendChild(valIcon);
+        valCard.appendChild(el('h3', 'mv-label', t(labels.valuesHeading)));
 
-    var strengthsEl = document.getElementById('strengths-grid');
-    if (strengthsEl) {
-      clearEl(strengthsEl);
-      CONTENT.about.strengths.forEach(function (s) {
-        var card = el('div', 'strength-card');
-        var iconBox = el('div', 'strength-icon');
-        iconBox.appendChild(createIconSvg(s.icon));
-        card.appendChild(iconBox);
-        card.appendChild(el('h3', 'strength-title', t(s.title)));
-        card.appendChild(el('p', 'strength-desc', t(s.description)));
-        strengthsEl.appendChild(card);
-      });
+        var itemsGrid = el('div', 'values-items-grid');
+        CONTENT.about.strengths.forEach(function (s) {
+          var item = el('div', 'value-item');
+          var itemHead = el('div', 'value-item-head');
+          var itemIcon = el('span', 'value-item-icon');
+          itemIcon.appendChild(createIconSvg(s.icon));
+          itemHead.appendChild(itemIcon);
+          itemHead.appendChild(el('h4', 'value-item-title', t(s.title)));
+          item.appendChild(itemHead);
+          item.appendChild(el('p', 'value-item-desc', t(s.description)));
+          itemsGrid.appendChild(item);
+        });
+        valCard.appendChild(itemsGrid);
+        mvGrid.appendChild(valCard);
+      }
     }
 
     var instructorsEl = document.getElementById('instructors-grid');
@@ -386,28 +467,47 @@
     if (!svc) {
       return;
     }
+    var labels = CONTENT.ui.labels;
 
     var grid = document.getElementById('services-grid');
     if (grid && Array.isArray(svc.items)) {
       clearEl(grid);
-      svc.items.forEach(function (item, idx) {
+      var visibleServices = state.servicesExpanded ? svc.items : svc.items.slice(0, 3);
+      visibleServices.forEach(function (item, idx) {
         var card = el('article', 'service-card');
         card.appendChild(el('span', 'service-num', String(idx + 1).padStart(2, '0')));
         card.appendChild(el('h3', 'service-title', t(item.title)));
         card.appendChild(el('p', 'service-desc', t(item.description)));
         grid.appendChild(card);
       });
+      updateToggleControl(
+        document.getElementById('services-more-wrap'),
+        document.getElementById('services-toggle-btn'),
+        svc.items.length,
+        3,
+        state.servicesExpanded,
+        labels.showAllServices
+      );
     }
 
     var whyGrid = document.getElementById('why-choose-grid');
     if (whyGrid && Array.isArray(svc.whyChoose)) {
       clearEl(whyGrid);
-      svc.whyChoose.forEach(function (w) {
+      var visibleWhy = state.whyExpanded ? svc.whyChoose : svc.whyChoose.slice(0, 4);
+      visibleWhy.forEach(function (w) {
         var card = el('article', 'why-card');
         card.appendChild(el('h4', 'why-title', t(w.title)));
         card.appendChild(el('p', 'why-desc', t(w.description)));
         whyGrid.appendChild(card);
       });
+      updateToggleControl(
+        document.getElementById('why-more-wrap'),
+        document.getElementById('why-choose-toggle-btn'),
+        svc.whyChoose.length,
+        4,
+        state.whyExpanded,
+        labels.showAllReasons
+      );
     }
   }
 
@@ -522,7 +622,10 @@
       var facts = el('div', 'course-quick-facts');
       facts.appendChild(el('span', 'course-fact-chip', t(course.duration)));
       facts.appendChild(el('span', 'course-fact-chip', t(course.format)));
-      facts.appendChild(el('span', 'course-fact-chip course-fact-fee', t(course.fee)));
+      var feeText = t(course.fee).trim();
+      if (feeText) {
+        facts.appendChild(el('span', 'course-fact-chip course-fact-fee', feeText));
+      }
       card.appendChild(facts);
 
       var actions = el('div', 'course-actions');
@@ -572,8 +675,12 @@
       var factRows = [
         [t(labels.duration), t(course.duration)],
         [t(labels.classType), t(course.format)],
-        [t(labels.feeLabel), t(course.fee)]
+        [t(labels.textbook), t(course.textbook)]
       ];
+      var modalFeeText = t(course.fee).trim();
+      if (modalFeeText) {
+        factRows.push([t(labels.feeLabel), modalFeeText]);
+      }
       factRows.forEach(function (pair) {
         var box = el('div', 'course-fact-box');
         box.appendChild(el('dt', '', pair[0]));
@@ -680,9 +787,17 @@
     }
     clearEl(grid);
 
-    var galleryItems = CONTENT.gallery.slice();
+    var allGalleryItems = CONTENT.gallery.slice();
+    var lightboxGalleryItems = allGalleryItems.map(function (it) {
+      return {
+        src: it.src,
+        title: '',
+        caption: ''
+      };
+    });
+    var visibleGallery = state.galleryExpanded ? allGalleryItems : allGalleryItems.slice(0, 3);
 
-    galleryItems.forEach(function (item, idx) {
+    visibleGallery.forEach(function (item, idx) {
       var safeSrc = safeImagePath(item.src);
       if (!safeSrc) {
         return;
@@ -704,17 +819,21 @@
       trigger.appendChild(el('span', 'gallery-zoom-chip', t(CONTENT.ui.labels.zoomHint)));
 
       trigger.addEventListener('click', function () {
-        openLightbox(galleryItems, idx, trigger);
+        openLightbox(lightboxGalleryItems, idx, trigger);
       });
 
-      var body = el('figcaption', 'gallery-body');
-      body.appendChild(el('h3', 'gallery-title', t(item.title)));
-      body.appendChild(el('p', 'gallery-caption', t(item.caption)));
-
       fig.appendChild(trigger);
-      fig.appendChild(body);
       grid.appendChild(fig);
     });
+
+    updateToggleControl(
+      document.getElementById('gallery-more-wrap'),
+      document.getElementById('gallery-toggle-btn'),
+      allGalleryItems.length,
+      3,
+      state.galleryExpanded,
+      CONTENT.ui.labels.showAllPhotos
+    );
   }
 
   function updateLightboxView() {
@@ -725,17 +844,23 @@
     var img = document.getElementById('lightbox-img');
     var titleEl = document.getElementById('lightbox-title');
     var descEl = document.getElementById('lightbox-desc');
+    var captionWrap = titleEl ? titleEl.parentElement : null;
 
     var safeSrc = safeImagePath(item.src);
     if (img && safeSrc) {
       img.src = safeSrc;
       img.alt = t(item.title);
     }
+    var titleText = t(item.title).trim();
+    var descText = t(item.caption).trim();
     if (titleEl) {
-      titleEl.textContent = t(item.title);
+      titleEl.textContent = titleText;
     }
     if (descEl) {
-      descEl.textContent = t(item.caption);
+      descEl.textContent = descText;
+    }
+    if (captionWrap) {
+      captionWrap.hidden = !(titleText || descText);
     }
   }
 
@@ -747,6 +872,14 @@
     state.lastFocusEl = triggerEl || document.activeElement;
     state.lightboxItems = items;
     state.lightboxIndex = index;
+    var prevBtn = document.getElementById('lightbox-prev');
+    var nextBtn = document.getElementById('lightbox-next');
+    if (prevBtn) {
+      prevBtn.hidden = items.length <= 1;
+    }
+    if (nextBtn) {
+      nextBtn.hidden = items.length <= 1;
+    }
     updateLightboxView();
     lb.hidden = false;
     syncBodyModalClass();
@@ -791,7 +924,8 @@
     }
     clearEl(container);
 
-    CONTENT.faqs.forEach(function (faq, idx) {
+    var visibleFaqs = state.faqExpanded ? CONTENT.faqs : CONTENT.faqs.slice(0, 5);
+    visibleFaqs.forEach(function (faq, idx) {
       var details = el('details', 'faq-item');
       if (idx === 0) {
         details.open = true;
@@ -800,6 +934,15 @@
       details.appendChild(el('p', 'faq-answer', t(faq.answer)));
       container.appendChild(details);
     });
+
+    updateToggleControl(
+      document.getElementById('faq-more-wrap'),
+      document.getElementById('faq-toggle-btn'),
+      CONTENT.faqs.length,
+      5,
+      state.faqExpanded,
+      CONTENT.ui.labels.showAllFaqs
+    );
   }
 
   /* --------------------------------------------------------------------------
@@ -1006,6 +1149,55 @@
           saveLang(nextLang);
           renderAll();
         }
+      });
+    }
+
+    // Read More / Show All Toggles
+    var aboutToggleBtn = document.getElementById('about-read-more-btn');
+    if (aboutToggleBtn) {
+      aboutToggleBtn.addEventListener('click', function () {
+        state.aboutExpanded = !state.aboutExpanded;
+        renderAbout();
+      });
+    }
+
+    var servicesToggleBtn = document.getElementById('services-toggle-btn');
+    if (servicesToggleBtn) {
+      servicesToggleBtn.addEventListener('click', function () {
+        state.servicesExpanded = !state.servicesExpanded;
+        renderServices();
+      });
+    }
+
+    var whyToggleBtn = document.getElementById('why-choose-toggle-btn');
+    if (whyToggleBtn) {
+      whyToggleBtn.addEventListener('click', function () {
+        state.whyExpanded = !state.whyExpanded;
+        renderServices();
+      });
+    }
+
+    var faqToggleBtn = document.getElementById('faq-toggle-btn');
+    if (faqToggleBtn) {
+      faqToggleBtn.addEventListener('click', function () {
+        state.faqExpanded = !state.faqExpanded;
+        renderFaqs();
+      });
+    }
+
+    var galleryToggleBtn = document.getElementById('gallery-toggle-btn');
+    if (galleryToggleBtn) {
+      galleryToggleBtn.addEventListener('click', function () {
+        state.galleryExpanded = !state.galleryExpanded;
+        renderGallerySection();
+      });
+    }
+
+    var heroPhotoTrigger = document.getElementById('hero-photo-trigger');
+    if (heroPhotoTrigger) {
+      heroPhotoTrigger.addEventListener('click', function () {
+        var heroSrc = safeImagePath(CONTENT.meta && CONTENT.meta.heroImage) || 'images/main-classroom.jpg';
+        openLightbox([{ src: heroSrc, title: '', caption: '' }], 0, heroPhotoTrigger);
       });
     }
 

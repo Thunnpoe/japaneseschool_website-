@@ -67,6 +67,20 @@
   <main id="main-content">
     <!-- 1. Hero Section -->
     <section id="home" class="hero-section">
+      <div class="hero-arc-decor" aria-hidden="true">
+        <svg viewBox="0 0 600 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hikariArcGrad" x1="0" y1="200" x2="600" y2="20" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#1B8F4B"/>
+              <stop offset="58%" stop-color="#6BBF47"/>
+              <stop offset="100%" stop-color="#E8DF58"/>
+            </linearGradient>
+          </defs>
+          <path d="M10 210 C120 40, 320 5, 510 55 C350 45, 165 85, 10 210 Z" fill="url(#hikariArcGrad)" opacity="0.14"/>
+          <path d="M90 175 C200 65, 380 42, 565 95 C415 80, 235 105, 90 175 Z" fill="url(#hikariArcGrad)" opacity="0.10"/>
+          <path d="M180 155 C290 95, 445 88, 595 140 C465 118, 315 126, 180 155 Z" fill="url(#hikariArcGrad)" opacity="0.07"/>
+        </svg>
+      </div>
       <div class="container">
         <div class="hero-grid">
           <div class="hero-content">
@@ -85,8 +99,10 @@
 
           <div class="hero-media">
             <figure class="hero-photo-frame">
-              <img src="images/hero-classroom.jpg" alt="Hikari Academy Classroom" class="hero-photo" width="800" height="600">
-              <figcaption class="hero-photo-caption" data-i18n="ui.heroPhotoCaption"></figcaption>
+              <button type="button" id="hero-photo-trigger" class="hero-photo-trigger" aria-label="Hikari Academy Classroom">
+                <img src="images/main-classroom.jpg" alt="Hikari Academy Classroom" class="hero-photo" width="800" height="500">
+                <span class="gallery-zoom-chip" data-i18n="ui.labels.zoomHint"></span>
+              </button>
             </figure>
           </div>
         </div>
@@ -99,18 +115,18 @@
     <section id="about" class="section section-tinted">
       <div class="container">
         <div class="section-header">
+          <p class="section-eyebrow" aria-hidden="true">ABOUT US</p>
           <h2 class="section-title" data-i18n="ui.sections.aboutTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.aboutDesc"></p>
         </div>
 
         <div class="mission-banner">
           <p id="about-mission" class="mission-text"></p>
+          <p id="about-story-more" class="mission-text mission-more" hidden></p>
+          <button type="button" id="about-read-more-btn" class="btn btn-sm btn-ghost mission-toggle-btn" aria-expanded="false"></button>
         </div>
 
         <div id="mission-vision-grid" class="mission-vision-grid"></div>
-
-        <h3 class="subsection-title" data-i18n="ui.labels.valuesHeading"></h3>
-        <div id="strengths-grid" class="strengths-grid"></div>
 
         <h3 class="subsection-title" data-i18n="ui.sections.teachersHeading"></h3>
         <div id="instructors-grid" class="instructors-grid"></div>
@@ -121,14 +137,21 @@
     <section id="services" class="section">
       <div class="container">
         <div class="section-header">
+          <p class="section-eyebrow" aria-hidden="true">OUR SERVICES</p>
           <h2 class="section-title" data-i18n="ui.sections.servicesTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.servicesDesc"></p>
         </div>
 
         <div id="services-grid" class="services-grid"></div>
+        <div id="services-more-wrap" class="section-more-wrap" hidden>
+          <button type="button" id="services-toggle-btn" class="btn btn-sm btn-outline" aria-expanded="false"></button>
+        </div>
 
         <h3 class="subsection-title" data-i18n="ui.sections.whyChooseHeading"></h3>
         <div id="why-choose-grid" class="why-choose-grid"></div>
+        <div id="why-more-wrap" class="section-more-wrap" hidden>
+          <button type="button" id="why-choose-toggle-btn" class="btn btn-sm btn-outline" aria-expanded="false"></button>
+        </div>
       </div>
     </section>
 
@@ -136,6 +159,7 @@
     <section id="study-in-japan" class="section section-tinted">
       <div class="container">
         <div class="section-header">
+          <p class="section-eyebrow" aria-hidden="true">STUDY IN JAPAN</p>
           <h2 class="section-title" data-i18n="ui.sections.studyInJapanTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.studyInJapanDesc"></p>
         </div>
@@ -158,6 +182,7 @@
     <section id="courses" class="section">
       <div class="container">
         <div class="section-header">
+          <p class="section-eyebrow" aria-hidden="true">COURSES</p>
           <h2 class="section-title" data-i18n="ui.sections.coursesTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.coursesDesc"></p>
         </div>
@@ -169,11 +194,15 @@
     <section id="gallery" class="section section-tinted">
       <div class="container">
         <div class="section-header">
+          <p class="section-eyebrow" aria-hidden="true">GALLERY</p>
           <h2 class="section-title" data-i18n="ui.sections.galleryTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.galleryDesc"></p>
         </div>
 
         <div id="gallery-grid" class="gallery-grid"></div>
+        <div id="gallery-more-wrap" class="section-more-wrap" hidden>
+          <button type="button" id="gallery-toggle-btn" class="btn btn-sm btn-outline" aria-expanded="false"></button>
+        </div>
       </div>
     </section>
 
@@ -181,10 +210,16 @@
     <section id="faq" class="section">
       <div class="container faq-layout">
         <div class="section-header">
+          <p class="section-eyebrow" aria-hidden="true">FAQ</p>
           <h2 class="section-title" data-i18n="ui.sections.faqTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.faqDesc"></p>
         </div>
-        <div id="faq-list" class="faq-list"></div>
+        <div class="faq-main-col">
+          <div id="faq-list" class="faq-list"></div>
+          <div id="faq-more-wrap" class="section-more-wrap" hidden>
+            <button type="button" id="faq-toggle-btn" class="btn btn-sm btn-outline" aria-expanded="false"></button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -192,6 +227,7 @@
     <section id="contact" class="section section-tinted">
       <div class="container">
         <div class="section-header">
+          <p class="section-eyebrow" aria-hidden="true">CONTACT</p>
           <h2 class="section-title" data-i18n="ui.sections.contactTitle"></h2>
           <p class="section-desc" data-i18n="ui.sections.contactDesc"></p>
         </div>
@@ -280,7 +316,7 @@
       <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Close">×</button>
       <div class="lightbox-media-wrap">
         <button type="button" id="lightbox-prev" class="lightbox-nav lightbox-prev" aria-label="Previous">‹</button>
-        <img id="lightbox-img" src="images/hero-classroom.jpg" alt="">
+        <img id="lightbox-img" src="images/main-classroom.jpg" alt="">
         <button type="button" id="lightbox-next" class="lightbox-nav lightbox-next" aria-label="Next">›</button>
       </div>
       <div class="lightbox-caption">

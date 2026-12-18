@@ -741,6 +741,7 @@
     secCard.appendChild(createBilingualField('About Section Title', d.ui.sections, 'aboutTitle'));
     secCard.appendChild(createBilingualField('About Section Subtitle', d.ui.sections, 'aboutDesc', { multiline: true }));
     secCard.appendChild(createBilingualField('About Overview Narrative', d.about, 'mission', { multiline: true }));
+    secCard.appendChild(createBilingualField('About Full Story (Read More)', d.about, 'storyMore', { multiline: true }));
     secCard.appendChild(createBilingualField('Our Mission Statement', d.about, 'missionStatement', { multiline: true }));
     secCard.appendChild(createBilingualField('Our Vision Statement', d.about, 'vision', { multiline: true }));
     secCard.appendChild(createBilingualField('Team Subsection Heading', d.ui.sections, 'teachersHeading'));
