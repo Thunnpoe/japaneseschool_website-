@@ -740,8 +740,10 @@
     secCard.appendChild(el('h2', 'card-title', 'Section Heading & Mission'));
     secCard.appendChild(createBilingualField('About Section Title', d.ui.sections, 'aboutTitle'));
     secCard.appendChild(createBilingualField('About Section Subtitle', d.ui.sections, 'aboutDesc', { multiline: true }));
-    secCard.appendChild(createBilingualField('School Mission Banner', d.about, 'mission', { multiline: true }));
-    secCard.appendChild(createBilingualField('Teachers Subsection Heading', d.ui.sections, 'teachersHeading'));
+    secCard.appendChild(createBilingualField('About Overview Narrative', d.about, 'mission', { multiline: true }));
+    secCard.appendChild(createBilingualField('Our Mission Statement', d.about, 'missionStatement', { multiline: true }));
+    secCard.appendChild(createBilingualField('Our Vision Statement', d.about, 'vision', { multiline: true }));
+    secCard.appendChild(createBilingualField('Team Subsection Heading', d.ui.sections, 'teachersHeading'));
     panel.appendChild(secCard);
 
     var strengthsCard = el('section', 'admin-card fields-stack');
@@ -843,6 +845,160 @@
       instCard.appendChild(box);
     });
     panel.appendChild(instCard);
+  }
+
+  function renderServicesTab(panel) {
+    var d = state.draft;
+    if (!d.services || typeof d.services !== 'object') {
+      d.services = { items: [], whyChoose: [] };
+    }
+    if (!Array.isArray(d.services.items)) d.services.items = [];
+    if (!Array.isArray(d.services.whyChoose)) d.services.whyChoose = [];
+
+    var head = el('div', 'section-head');
+    var headText = el('div');
+    headText.appendChild(el('h1', 'section-heading', 'Our Services & Why Choose Us'));
+    headText.appendChild(el('p', 'section-hint', 'Edit school services and reasons to choose Hikari Academy.'));
+    head.appendChild(headText);
+    panel.appendChild(head);
+
+    var secCard = el('section', 'admin-card fields-stack');
+    secCard.appendChild(el('h2', 'card-title', 'Services Section Headings'));
+    secCard.appendChild(createBilingualField('Services Section Title', d.ui.sections, 'servicesTitle'));
+    secCard.appendChild(createBilingualField('Services Section Description', d.ui.sections, 'servicesDesc', { multiline: true }));
+    secCard.appendChild(createBilingualField('Why Choose Heading', d.ui.sections, 'whyChooseHeading'));
+    panel.appendChild(secCard);
+
+    var itemsCard = el('section', 'admin-card fields-stack');
+    var iHead = el('div', 'card-title-row');
+    iHead.appendChild(el('h2', 'card-title', 'Services List (' + d.services.items.length + ')'));
+    var addSvcBtn = el('button', 'btn btn-outline btn-sm', '+ Add Service');
+    addSvcBtn.type = 'button';
+    addSvcBtn.addEventListener('click', function () {
+      d.services.items.push({ icon: 'book', title: { ja: '', my: '' }, description: { ja: '', my: '' } });
+      updateStatusBar();
+      renderActiveTab();
+    });
+    iHead.appendChild(addSvcBtn);
+    itemsCard.appendChild(iHead);
+
+    d.services.items.forEach(function (item, idx) {
+      var box = el('div', 'nested-card fields-stack');
+      var top = el('div', 'card-title-row');
+      top.appendChild(el('strong', '', 'Service #' + (idx + 1)));
+      top.appendChild(
+        createArrayToolbar(d.services.items, idx, function () {
+          updateStatusBar();
+          renderActiveTab();
+        })
+      );
+      box.appendChild(top);
+      box.appendChild(createBilingualField('Title', item, 'title'));
+      box.appendChild(createBilingualField('Description', item, 'description', { multiline: true }));
+      itemsCard.appendChild(box);
+    });
+    panel.appendChild(itemsCard);
+
+    var whyCard = el('section', 'admin-card fields-stack');
+    var wHead = el('div', 'card-title-row');
+    wHead.appendChild(el('h2', 'card-title', 'Why Choose Us Points (' + d.services.whyChoose.length + ')'));
+    var addWhyBtn = el('button', 'btn btn-outline btn-sm', '+ Add Point');
+    addWhyBtn.type = 'button';
+    addWhyBtn.addEventListener('click', function () {
+      d.services.whyChoose.push({ title: { ja: '', my: '' }, description: { ja: '', my: '' } });
+      updateStatusBar();
+      renderActiveTab();
+    });
+    wHead.appendChild(addWhyBtn);
+    whyCard.appendChild(wHead);
+
+    d.services.whyChoose.forEach(function (w, idx) {
+      var box = el('div', 'nested-card fields-stack');
+      var top = el('div', 'card-title-row');
+      top.appendChild(el('strong', '', 'Point #' + (idx + 1)));
+      top.appendChild(
+        createArrayToolbar(d.services.whyChoose, idx, function () {
+          updateStatusBar();
+          renderActiveTab();
+        })
+      );
+      box.appendChild(top);
+      box.appendChild(createBilingualField('Title', w, 'title'));
+      box.appendChild(createBilingualField('Description', w, 'description', { multiline: true }));
+      whyCard.appendChild(box);
+    });
+    panel.appendChild(whyCard);
+  }
+
+  function renderStudyTab(panel) {
+    var d = state.draft;
+    if (!d.studyInJapan || typeof d.studyInJapan !== 'object') {
+      d.studyInJapan = {
+        intro: { ja: '', my: '' },
+        intakes: [],
+        intakeNote: { ja: '', my: '' },
+        cities: [],
+        educationRequirement: { ja: '', my: '' },
+        languageRequirement: { ja: '', my: '' },
+        documents: [],
+      };
+    }
+    if (!Array.isArray(d.studyInJapan.intakes)) d.studyInJapan.intakes = [];
+    if (!Array.isArray(d.studyInJapan.cities)) d.studyInJapan.cities = [];
+    if (!Array.isArray(d.studyInJapan.documents)) d.studyInJapan.documents = [];
+
+    var head = el('div', 'section-head');
+    var headText = el('div');
+    headText.appendChild(el('h1', 'section-heading', 'Study in Japan'));
+    headText.appendChild(el('p', 'section-hint', 'Edit intakes, Japan cities, eligibility requirements, and required document checklist.'));
+    head.appendChild(headText);
+    panel.appendChild(head);
+
+    var secCard = el('section', 'admin-card fields-stack');
+    secCard.appendChild(el('h2', 'card-title', 'Section Headings & Requirements'));
+    secCard.appendChild(createBilingualField('Section Title', d.ui.sections, 'studyInJapanTitle'));
+    secCard.appendChild(createBilingualField('Section Description', d.ui.sections, 'studyInJapanDesc', { multiline: true }));
+    secCard.appendChild(createBilingualField('Intro Banner', d.studyInJapan, 'intro', { multiline: true }));
+    secCard.appendChild(createBilingualField('Intake Note', d.studyInJapan, 'intakeNote', { multiline: true }));
+    secCard.appendChild(createBilingualField('Education Requirement', d.studyInJapan, 'educationRequirement', { multiline: true }));
+    secCard.appendChild(createBilingualField('Japanese Language Requirement', d.studyInJapan, 'languageRequirement', { multiline: true }));
+    panel.appendChild(secCard);
+
+    [
+      { key: 'intakes', title: 'Intakes', addLabel: '+ Add Intake', multiline: false },
+      { key: 'cities', title: 'Available Japan Cities', addLabel: '+ Add City', multiline: false },
+      { key: 'documents', title: 'Required Documents Checklist', addLabel: '+ Add Document', multiline: true },
+    ].forEach(function (cfg) {
+      var list = d.studyInJapan[cfg.key];
+      var card = el('section', 'admin-card fields-stack');
+      var cHead = el('div', 'card-title-row');
+      cHead.appendChild(el('h2', 'card-title', cfg.title + ' (' + list.length + ')'));
+      var addBtn = el('button', 'btn btn-outline btn-sm', cfg.addLabel);
+      addBtn.type = 'button';
+      addBtn.addEventListener('click', function () {
+        list.push({ ja: '', my: '' });
+        updateStatusBar();
+        renderActiveTab();
+      });
+      cHead.appendChild(addBtn);
+      card.appendChild(cHead);
+
+      list.forEach(function (_item, idx) {
+        var box = el('div', 'nested-card fields-stack');
+        var top = el('div', 'card-title-row');
+        top.appendChild(el('strong', '', '#' + (idx + 1)));
+        top.appendChild(
+          createArrayToolbar(list, idx, function () {
+            updateStatusBar();
+            renderActiveTab();
+          })
+        );
+        box.appendChild(top);
+        box.appendChild(createBilingualField('Text', list, idx, { multiline: cfg.multiline }));
+        card.appendChild(box);
+      });
+      panel.appendChild(card);
+    });
   }
 
   function renderCoursesTab(panel) {
@@ -1206,6 +1362,16 @@
       })
     );
     grid.appendChild(
+      createSingleField('Telegram Number', d.contact.telegram || '', function (val) {
+        d.contact.telegram = val;
+      })
+    );
+    grid.appendChild(
+      createSingleField('Telegram URL (https://t.me/...)', d.contact.telegramUrl || '', function (val) {
+        d.contact.telegramUrl = val;
+      }, { type: 'url' })
+    );
+    grid.appendChild(
       createSingleField('Facebook Handle', d.contact.facebookHandle || '', function (val) {
         d.contact.facebookHandle = val;
       })
@@ -1218,6 +1384,11 @@
     grid.appendChild(
       createSingleField('Messenger URL (https://...)', d.contact.messengerUrl || '', function (val) {
         d.contact.messengerUrl = val;
+      }, { type: 'url' })
+    );
+    grid.appendChild(
+      createSingleField('TikTok URL (https://...)', d.contact.tiktokUrl || '', function (val) {
+        d.contact.tiktokUrl = val;
       }, { type: 'url' })
     );
     infoCard.appendChild(grid);
@@ -1399,6 +1570,12 @@
         break;
       case 'about':
         renderAboutTab(panel);
+        break;
+      case 'services':
+        renderServicesTab(panel);
+        break;
+      case 'study':
+        renderStudyTab(panel);
         break;
       case 'courses':
         renderCoursesTab(panel);

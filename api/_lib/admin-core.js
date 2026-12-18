@@ -340,6 +340,29 @@ function validateContent(content) {
     }
   });
 
+  if (content.services !== undefined) {
+    if (!isPlainObject(content.services)) {
+      throw validationError('content.services must be an object.');
+    }
+    if (content.services.items !== undefined && !Array.isArray(content.services.items)) {
+      throw validationError('content.services.items must be an array.');
+    }
+    if (content.services.whyChoose !== undefined && !Array.isArray(content.services.whyChoose)) {
+      throw validationError('content.services.whyChoose must be an array.');
+    }
+  }
+
+  if (content.studyInJapan !== undefined) {
+    if (!isPlainObject(content.studyInJapan)) {
+      throw validationError('content.studyInJapan must be an object.');
+    }
+    ['intakes', 'cities', 'documents'].forEach((k) => {
+      if (content.studyInJapan[k] !== undefined && !Array.isArray(content.studyInJapan[k])) {
+        throw validationError(`content.studyInJapan.${k} must be an array.`);
+      }
+    });
+  }
+
   return content;
 }
 

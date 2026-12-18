@@ -72,8 +72,12 @@ html[lang="my"] .btn {
   letter-spacing: 0;
 }
 
+html[lang="my"] .desktop-nav {
+  gap: 14px;
+}
+
 html[lang="my"] .desktop-nav a {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
 }
 
 html[lang="my"] .intake-badge {
@@ -244,7 +248,7 @@ body.modal-open {
 .desktop-nav {
   display: none;
   align-items: center;
-  gap: 26px;
+  gap: 18px;
 }
 
 .desktop-nav a {
@@ -575,6 +579,36 @@ body.modal-open {
   line-height: 1.8;
   color: var(--ink);
   font-weight: 400;
+  white-space: pre-line;
+}
+
+.mission-vision-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  margin-bottom: 12px;
+}
+
+.mv-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 20px 22px;
+}
+
+.mv-label {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+}
+
+.mv-body {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--ink);
 }
 
 .strengths-grid {
@@ -677,6 +711,158 @@ body.modal-open {
 
 .instructor-bio {
   margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   Our Services & Why Choose Us
+   ========================================================================== */
+.services-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.service-card {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.service-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  background: var(--accent-tint);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.service-title {
+  margin: 2px 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.service-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+}
+
+.why-choose-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+.why-card {
+  border-top: 1px solid var(--border-strong);
+  padding-top: 16px;
+}
+
+.why-title {
+  margin: 0 0 6px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.why-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   Study in Japan Section
+   ========================================================================== */
+.study-overview-grid,
+.study-requirements-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.study-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 22px;
+}
+
+.study-card-title {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.study-card-text {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+}
+
+.study-intakes-list {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.92rem;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.study-note {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.study-cities-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.city-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.study-docs-accordion {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 20px;
+}
+
+.study-docs-list {
+  margin: 0;
+  padding: 4px 0 20px 22px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px 28px;
   font-size: 0.9rem;
   color: var(--ink-secondary);
 }
@@ -1385,6 +1571,19 @@ body.modal-open {
    Responsive Breakpoints
    ========================================================================== */
 @media (min-width: 640px) {
+  .mission-vision-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .why-choose-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 36px;
+  }
+
   .strengths-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 32px 48px;
@@ -1412,6 +1611,12 @@ body.modal-open {
 }
 
 @media (min-width: 768px) {
+  .study-overview-grid,
+  .study-requirements-grid,
+  .study-docs-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .hero-stats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0;
@@ -1467,6 +1672,14 @@ body.modal-open {
 
   .section {
     padding: 84px 0;
+  }
+
+  .services-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .why-choose-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .instructors-grid {

@@ -325,6 +325,24 @@
       missionEl.textContent = t(CONTENT.about.mission);
     }
 
+    var mvGrid = document.getElementById('mission-vision-grid');
+    if (mvGrid) {
+      clearEl(mvGrid);
+      var labels = CONTENT.ui.labels;
+      if (CONTENT.about.missionStatement) {
+        var mCard = el('div', 'mv-card');
+        mCard.appendChild(el('h3', 'mv-label', t(labels.missionLabel)));
+        mCard.appendChild(el('p', 'mv-body', t(CONTENT.about.missionStatement)));
+        mvGrid.appendChild(mCard);
+      }
+      if (CONTENT.about.vision) {
+        var vCard = el('div', 'mv-card');
+        vCard.appendChild(el('h3', 'mv-label', t(labels.visionLabel)));
+        vCard.appendChild(el('p', 'mv-body', t(CONTENT.about.vision)));
+        mvGrid.appendChild(vCard);
+      }
+    }
+
     var strengthsEl = document.getElementById('strengths-grid');
     if (strengthsEl) {
       clearEl(strengthsEl);
@@ -359,6 +377,100 @@
         card.appendChild(el('span', 'instructor-cred', t(inst.credentials)));
         card.appendChild(el('p', 'instructor-bio', t(inst.bio)));
         instructorsEl.appendChild(card);
+      });
+    }
+  }
+
+  function renderServices() {
+    var svc = CONTENT.services;
+    if (!svc) {
+      return;
+    }
+
+    var grid = document.getElementById('services-grid');
+    if (grid && Array.isArray(svc.items)) {
+      clearEl(grid);
+      svc.items.forEach(function (item, idx) {
+        var card = el('article', 'service-card');
+        card.appendChild(el('span', 'service-num', String(idx + 1).padStart(2, '0')));
+        card.appendChild(el('h3', 'service-title', t(item.title)));
+        card.appendChild(el('p', 'service-desc', t(item.description)));
+        grid.appendChild(card);
+      });
+    }
+
+    var whyGrid = document.getElementById('why-choose-grid');
+    if (whyGrid && Array.isArray(svc.whyChoose)) {
+      clearEl(whyGrid);
+      svc.whyChoose.forEach(function (w) {
+        var card = el('article', 'why-card');
+        card.appendChild(el('h4', 'why-title', t(w.title)));
+        card.appendChild(el('p', 'why-desc', t(w.description)));
+        whyGrid.appendChild(card);
+      });
+    }
+  }
+
+  function renderStudyInJapan() {
+    var study = CONTENT.studyInJapan;
+    if (!study) {
+      return;
+    }
+    var labels = CONTENT.ui.labels;
+
+    var introEl = document.getElementById('study-intro');
+    if (introEl) {
+      introEl.textContent = t(study.intro);
+    }
+
+    var overviewGrid = document.getElementById('study-overview-grid');
+    if (overviewGrid) {
+      clearEl(overviewGrid);
+
+      // Card 1: Intakes
+      var intakesCard = el('article', 'study-card');
+      intakesCard.appendChild(el('h3', 'study-card-title', t(labels.studyIntakesHeading)));
+      var ul = el('ul', 'study-intakes-list');
+      (study.intakes || []).forEach(function (intake) {
+        ul.appendChild(el('li', '', t(intake)));
+      });
+      intakesCard.appendChild(ul);
+      if (study.intakeNote) {
+        intakesCard.appendChild(el('p', 'study-note', t(study.intakeNote)));
+      }
+      overviewGrid.appendChild(intakesCard);
+
+      // Card 2: Cities
+      var citiesCard = el('article', 'study-card');
+      citiesCard.appendChild(el('h3', 'study-card-title', t(labels.studyCitiesHeading)));
+      var citiesWrap = el('div', 'study-cities-wrap');
+      (study.cities || []).forEach(function (city) {
+        citiesWrap.appendChild(el('span', 'city-chip', t(city)));
+      });
+      citiesCard.appendChild(citiesWrap);
+      overviewGrid.appendChild(citiesCard);
+    }
+
+    var reqGrid = document.getElementById('study-requirements-grid');
+    if (reqGrid) {
+      clearEl(reqGrid);
+
+      var eduCard = el('article', 'study-card');
+      eduCard.appendChild(el('h3', 'study-card-title', t(labels.studyEducationHeading)));
+      eduCard.appendChild(el('p', 'study-card-text', t(study.educationRequirement)));
+      reqGrid.appendChild(eduCard);
+
+      var langCard = el('article', 'study-card');
+      langCard.appendChild(el('h3', 'study-card-title', t(labels.studyLanguageHeading)));
+      langCard.appendChild(el('p', 'study-card-text', t(study.languageRequirement)));
+      reqGrid.appendChild(langCard);
+    }
+
+    var docsList = document.getElementById('study-documents-list');
+    if (docsList) {
+      clearEl(docsList);
+      (study.documents || []).forEach(function (doc) {
+        docsList.appendChild(el('li', '', t(doc)));
       });
     }
   }
@@ -728,6 +840,20 @@
 
     fbActions.appendChild(fbLink);
     fbActions.appendChild(msgLink);
+    if (c.telegramUrl && labels.openTelegram) {
+      var tgLink = el('a', 'btn btn-sm btn-outline', t(labels.openTelegram));
+      tgLink.href = safeHref(c.telegramUrl, ['https:', 'http:']);
+      tgLink.target = '_blank';
+      tgLink.rel = 'noopener noreferrer';
+      fbActions.appendChild(tgLink);
+    }
+    if (c.tiktokUrl && labels.openTiktok) {
+      var ttLink = el('a', 'btn btn-sm btn-outline', t(labels.openTiktok));
+      ttLink.href = safeHref(c.tiktokUrl, ['https:', 'http:']);
+      ttLink.target = '_blank';
+      ttLink.rel = 'noopener noreferrer';
+      fbActions.appendChild(ttLink);
+    }
     fbCard.appendChild(fbActions);
     container.appendChild(fbCard);
 
@@ -756,7 +882,7 @@
     mailCard.appendChild(mailActions);
     container.appendChild(mailCard);
 
-    // 3. Phone & Viber Card
+    // 3. Phone, Viber & Telegram Card
     var phoneCard = el('article', 'contact-card');
     var phoneHead = el('div', 'contact-card-head');
     var phoneIcon = el('span', 'contact-icon');
@@ -765,10 +891,21 @@
     phoneHead.appendChild(el('h3', 'contact-card-title', t(labels.contactPhoneTitle)));
     phoneCard.appendChild(phoneHead);
     phoneCard.appendChild(el('p', 'contact-value', c.phone));
-    phoneCard.appendChild(el('p', 'contact-sub', 'Viber: ' + c.viber));
+    var messagingParts = [];
+    if (c.viber) {
+      messagingParts.push('Viber: ' + c.viber);
+    }
+    if (c.telegram) {
+      messagingParts.push('Telegram: ' + c.telegram);
+    }
+    if (messagingParts.length > 0) {
+      phoneCard.appendChild(el('p', 'contact-sub', messagingParts.join(' · ')));
+    }
 
     var phoneActions = el('div', 'contact-actions');
-    var telHref = 'tel:' + String(c.phone).replace(/[^0-9+]/g, '');
+    var primaryPhone = String(c.phone).split(/[\/,]/)[0] || '';
+    var telDigits = primaryPhone.replace(/[^0-9+]/g, '');
+    var telHref = telDigits ? 'tel:' + telDigits : '#';
     var phoneLink = el('a', 'btn btn-sm btn-outline', t(labels.callPhone));
     phoneLink.href = safeHref(telHref, ['tel:']);
 
@@ -821,6 +958,14 @@
       footerLinks.appendChild(fFb);
       footerLinks.appendChild(fMail);
       footerLinks.appendChild(fPhone);
+
+      if (c.telegramUrl) {
+        var fTg = el('a', '', 'Telegram: ' + (c.telegram || c.phone));
+        fTg.href = safeHref(c.telegramUrl, ['https:', 'http:']);
+        fTg.target = '_blank';
+        fTg.rel = 'noopener noreferrer';
+        footerLinks.appendChild(fTg);
+      }
     }
   }
 
@@ -833,6 +978,8 @@
     applyBrandImages();
     renderStats();
     renderAbout();
+    renderServices();
+    renderStudyInJapan();
     renderCourses();
     renderGallerySection();
     renderFaqs();
