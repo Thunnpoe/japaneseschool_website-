@@ -1653,13 +1653,27 @@
 
   async function checkSessionOnLoad() {
     var res = await apiFetch('/api/admin-auth', { method: 'GET' });
+    var warnEl = document.getElementById('setup-warning');
+    var submitBtn = document.getElementById('login-submit');
+
+    if (!res.ok) {
+      state.configured = false;
+      if (warnEl) {
+        warnEl.textContent =
+          (res.data && res.data.error) ||
+          'Admin backend (/api/admin-auth) is unreachable. Make sure you are accessing /admin on your deployed Vercel/Netlify site.';
+        warnEl.hidden = false;
+      }
+      if (submitBtn) submitBtn.disabled = true;
+      showView(false);
+      return;
+    }
+
     state.configured = res.data.configured !== false;
     state.missingEnv = Array.isArray(res.data.missingEnv) ? res.data.missingEnv : [];
     state.repo = res.data.repo || '';
     state.branch = res.data.branch || 'main';
 
-    var warnEl = document.getElementById('setup-warning');
-    var submitBtn = document.getElementById('login-submit');
     if (warnEl) {
       if (!state.configured) {
         warnEl.textContent =
@@ -1674,7 +1688,7 @@
       }
     }
 
-    if (res.ok && res.data.authenticated) {
+    if (res.data.authenticated) {
       showView(true);
       await loadContentFromServer();
     } else {
@@ -1782,6 +1796,15 @@
       });
     }
 
+    if (pwInput) {
+      pwInput.addEventListener('input', function () {
+        var errBox = document.getElementById('login-error');
+        if (errBox && !errBox.hidden) {
+          errBox.hidden = true;
+        }
+      });
+    }
+
     var loginForm = document.getElementById('login-form');
     if (loginForm) {
       loginForm.addEventListener('submit', async function (evt) {
@@ -1802,8 +1825,17 @@
 
           if (!res.ok) {
             if (errBox) {
-              errBox.textContent = res.data.error || 'Sign in failed.';
+              errBox.textContent =
+                res.status === 401
+                  ? 'Wrong password. Please try again.'
+                  : (res.data && res.data.error) || 'Sign in failed.';
               errBox.hidden = false;
+            }
+            if (pwInput) {
+              pwInput.focus();
+              if (typeof pwInput.select === 'function') {
+                pwInput.select();
+              }
             }
             return;
           }

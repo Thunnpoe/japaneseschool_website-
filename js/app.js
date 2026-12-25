@@ -1275,13 +1275,6 @@
       });
     }
 
-    var contactPhotoTrigger = document.getElementById('contact-photo-trigger');
-    if (contactPhotoTrigger) {
-      contactPhotoTrigger.addEventListener('click', function () {
-        openLightbox([{ src: 'images/gallery/consultation-desk.jpg', title: '', caption: '' }], 0, contactPhotoTrigger);
-      });
-    }
-
     // Mobile Navigation Drawer
     var menuBtn = document.getElementById('mobile-menu-btn');
     var mobileNav = document.getElementById('mobile-nav');
