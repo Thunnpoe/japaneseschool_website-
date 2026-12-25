@@ -72,7 +72,7 @@ test('parseContentJs and serializeContentJs lossless round-trip on actual data/c
   const raw = fs.readFileSync(filePath, 'utf8');
   const parsed = core.parseContentJs(raw);
 
-  assert.equal(parsed.meta.brandEn, 'Hikari Academy');
+  assert.equal(parsed.meta.brandEn, 'HIKARI ACADEMY');
   assert.equal(parsed.meta.logoImage, 'images/logo.jpg');
   assert.equal(parsed.meta.heroImage, 'images/main-classroom.jpg');
   assert.ok(Array.isArray(parsed.courses) && parsed.courses.length >= 4);

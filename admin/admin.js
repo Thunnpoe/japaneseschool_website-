@@ -670,7 +670,7 @@
       })
     );
     imagesCard.appendChild(
-      createImageField('Hero Classroom Photo', d.meta.heroImage || 'images/hero-classroom.jpg', 'hero', function (p) {
+      createImageField('Hero Classroom Photo', d.meta.heroImage || 'images/main-classroom.jpg', 'hero', function (p) {
         d.meta.heroImage = p;
       })
     );
@@ -742,6 +742,11 @@
     secCard.appendChild(createBilingualField('About Section Subtitle', d.ui.sections, 'aboutDesc', { multiline: true }));
     secCard.appendChild(createBilingualField('About Overview Narrative', d.about, 'mission', { multiline: true }));
     secCard.appendChild(createBilingualField('About Full Story (Read More)', d.about, 'storyMore', { multiline: true }));
+    secCard.appendChild(
+      createImageField('About School Entrance Photo', d.about.schoolImage || 'images/gallery/school-entrance.jpg', 'gallery', function (p) {
+        d.about.schoolImage = p;
+      })
+    );
     secCard.appendChild(createBilingualField('Our Mission Statement', d.about, 'missionStatement', { multiline: true }));
     secCard.appendChild(createBilingualField('Our Vision Statement', d.about, 'vision', { multiline: true }));
     secCard.appendChild(createBilingualField('Team Subsection Heading', d.ui.sections, 'teachersHeading'));
@@ -1168,7 +1173,7 @@
       addBookBtn.type = 'button';
       addBookBtn.addEventListener('click', function () {
         course.books.push({
-          image: 'images/books/book-intermediate.jpg',
+          image: 'images/books/n5-books.jpg',
           title: { ja: '', my: '' },
           note: { ja: '', my: '' },
         });
@@ -1218,7 +1223,7 @@
     addBtn.addEventListener('click', function () {
       d.gallery.push({
         id: 'gal-' + Date.now().toString(36),
-        src: 'images/hero-classroom.jpg',
+        src: 'images/main-classroom.jpg',
         category: 'classroom',
         date: new Date().toISOString().slice(0, 7),
         title: { ja: '', my: '' },
@@ -1267,6 +1272,7 @@
           [
             { value: 'classroom', label: 'Classroom' },
             { value: 'culture', label: 'Culture / Event' },
+            { value: 'events', label: 'Achievements / Memories' },
             { value: 'campus', label: 'Campus' },
           ],
           function (val) {
